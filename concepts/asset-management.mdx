@@ -1,0 +1,431 @@
+---
+title: 'Asset Management'
+description: 'Understanding asset lifecycle, states, tracking, and relationships in GIMA'
+icon: 'box'
+---
+
+## Overview
+
+GIMA's asset management system provides comprehensive tracking of physical assets throughout their lifecycle, from acquisition to decommissioning. Assets are tracked with detailed metadata, location information, maintenance history, and real-time status updates.
+
+## Asset States
+
+Assets in GIMA can exist in one of four states, defined by the `EstadoActivo` enum:
+
+<CardGroup cols={2}>
+  <Card title="Operativo" icon="circle-check" color="#16a34a">
+    **Operational**
+    
+    Asset is functioning normally and available for use. This is the default state for active assets.
+  </Card>
+  
+  <Card title="En Mantenimiento" icon="wrench" color="#2563eb">
+    **Under Maintenance**
+    
+    Asset is currently undergoing scheduled or corrective maintenance and temporarily unavailable.
+  </Card>
+  
+  <Card title="Fuera de Servicio" icon="triangle-exclamation" color="#ea580c">
+    **Out of Service**
+    
+    Asset is non-functional or unavailable but not permanently removed. May require major repair.
+  </Card>
+  
+  <Card title="Baja" icon="circle-xmark" color="#dc2626">
+    **Decommissioned**
+    
+    Asset has been permanently removed from service, sold, or disposed of.
+  </Card>
+</CardGroup>
+
+### Estado Activo Enum
+
+From `app/Enums/EstadoActivo.php:source/app/Enums/EstadoActivo.php`:
+
+```php
+enum EstadoActivo : string
+{
+    case OPERATIVO = 'operativo';
+    case MANTENIMiENTO = 'mantenimiento';
+    case FUERA_SERVICIO = 'fuera_servicio';
+    case BAJA = 'baja';
+
+    public function label(): string
+    {
+        return match($this) {
+            self::OPERATIVO => 'Operativo',
+            self::MANTENIMiENTO => 'En mantenimiento',
+            self::FUERA_SERVICIO => 'Fuera de Servicio',
+            self::BAJA => 'Dado de baja'
+        };
+    }
+}
+```
+
+## Asset Lifecycle
+
+<Steps>
+  <Step title="Acquisition & Registration">
+    **Who**: Admin or Supervisor
+    
+    New assets are registered in the system with:
+    - Article type (Mobiliario or Equipo)
+    - Physical location (Building, Floor, Room)
+    - Initial value
+    - Initial state (typically Operativo)
+  </Step>
+  
+  <Step title="Operational Use">
+    **State**: Operativo
+    
+    Asset is in active use:
+    - Can be assigned to scheduled maintenance
+    - Can receive fault reports from any user
+    - Location can be updated if moved
+    - Tracked for usage patterns
+  </Step>
+  
+  <Step title="Maintenance Cycle">
+    **State**: En Mantenimiento
+    
+    Asset undergoes maintenance:
+    - Temporarily unavailable for use
+    - Assigned to técnicos
+    - Spare parts usage tracked
+    - Activities logged in maintenance sessions
+  </Step>
+  
+  <Step title="Return to Service or Escalation">
+    **Outcomes**:
+    
+    - **Success**: Returns to Operativo state
+    - **Requires More Work**: Remains in Mantenimiento
+    - **Major Issue**: Moved to Fuera de Servicio
+  </Step>
+  
+  <Step title="Decommissioning">
+    **State**: Baja
+    
+    Asset is permanently removed:
+    - No longer available for maintenance
+    - Historical data retained
+    - Audit trail preserved
+  </Step>
+</Steps>
+
+## Asset Model Structure
+
+From `app/Models/Activo.php:source/app/Models/Activo.php`:
+
+```php
+class Activo extends Model
+{
+    protected $table = 'activos';
+    
+    protected $fillable = [
+        'articulo_id',    // Link to article type
+        'ubicacion_id',   // Physical location
+        'estado',         // Current state (EstadoActivo enum)
+        'valor',          // Asset value
+    ];
+    
+    protected $casts = [
+        'estado' => EstadoActivo::class,  // Auto-cast to enum
+        'valor' => 'float',
+    ];
+}
+```
+
+<Note>
+  The `estado` field is automatically cast to the `EstadoActivo` enum, providing type safety and IDE autocomplete.
+</Note>
+
+## Asset Relationships
+
+### Article Type
+
+Each asset belongs to an article type (Mobiliario or Equipo):
+
+```php
+// Asset -> Article relationship
+public function articulo(): BelongsTo
+{
+    return $this->belongsTo(Articulos::class, 'articulo_id');
+}
+```
+
+<Accordion title="Article Types (TipoArticulo)">
+  From `app/Enums/TipoArticulo.php:source/app/Enums/TipoArticulo.php`:
+  
+  ```php
+  enum TipoArticulo: string
+  {
+      case MOBILIARIO = 'mobiliario';  // Furniture
+      case EQUIPO = 'equipo';          // Equipment
+  }
+  ```
+  
+  - **Mobiliario**: Desks, chairs, cabinets, etc.
+  - **Equipo**: Computers, printers, machinery, etc.
+</Accordion>
+
+### Physical Location
+
+Assets are assigned to specific physical locations:
+
+```php
+// Asset -> Location relationship
+public function ubicacion(): BelongsTo
+{
+    return $this->belongsTo(Ubicacion::class, 'ubicacion_id');
+}
+```
+
+<Accordion title="Location Model">
+  From `app/Models/Ubicacion.php:source/app/Models/Ubicacion.php`:
+  
+  ```php
+  class Ubicacion extends Model
+  {
+      protected $fillable = [
+          'edificio',  // Building name
+          'piso',      // Floor number
+          'salon'      // Room/Office identifier
+      ];
+      
+      // A location can have many assets
+      public function activos(): HasMany
+      {
+          return $this->hasMany(Activo::class, 'ubicacion_id');
+      }
+  }
+  ```
+</Accordion>
+
+### Maintenance Records
+
+Assets maintain a complete history of maintenance activities:
+
+```php
+// Asset -> Maintenance relationship (one-to-many)
+public function mantenimientos(): HasMany
+{
+    return $this->hasMany(Mantenimiento::class, 'activo_id');
+}
+```
+
+<Tip>
+  Use eager loading to avoid N+1 queries when retrieving assets with maintenance history:
+  
+  ```php
+  $activos = Activo::with('mantenimientos')->get();
+  ```
+</Tip>
+
+### Maintenance Calendar
+
+Scheduled maintenance is tracked through the calendar:
+
+```php
+// Asset -> Maintenance Calendar relationship
+public function calendarioMantenimientos(): HasMany
+{
+    return $this->hasMany(CalendarioMantenimiento::class, 'activo_id');
+}
+```
+
+### Fault Reports
+
+Users can submit fault reports for assets:
+
+```php
+// Asset -> Reports relationship
+public function reportes(): HasMany
+{
+    return $this->hasMany(Reporte::class, 'activo_id');
+}
+```
+
+## Asset Tracking Example
+
+Retrieving complete asset information with relationships:
+
+```php
+// Get asset with all related data
+$activo = Activo::with([
+    'articulo',                   // Article type
+    'ubicacion',                  // Physical location
+    'mantenimientos.supervisor',  // Maintenance records with supervisor
+    'mantenimientos.tecnicoPrincipal', // Assigned technician
+    'reportes.usuario',           // Fault reports with submitter
+    'calendarioMantenimientos.tecnicoAsignado' // Scheduled maintenance
+])->findOrFail($id);
+
+return response()->json([
+    'id' => $activo->id,
+    'tipo' => $activo->articulo->tipo,
+    'estado' => $activo->estado->label(),
+    'ubicacion' => [
+        'edificio' => $activo->ubicacion->edificio,
+        'piso' => $activo->ubicacion->piso,
+        'salon' => $activo->ubicacion->salon,
+    ],
+    'valor' => $activo->valor,
+    'mantenimientos_count' => $activo->mantenimientos->count(),
+    'reportes_pendientes' => $activo->reportes
+        ->where('estado', 'abierto')
+        ->count(),
+]);
+```
+
+## State Transitions
+
+### Valid State Changes
+
+```mermaid
+stateDiagram-v2
+    [*] --> Operativo: New Asset
+    Operativo --> Mantenimiento: Scheduled/Fault Reported
+    Mantenimiento --> Operativo: Maintenance Complete
+    Mantenimiento --> Fuera_Servicio: Major Issue Found
+    Operativo --> Fuera_Servicio: Critical Failure
+    Fuera_Servicio --> Mantenimiento: Repair Scheduled
+    Fuera_Servicio --> Baja: Decommission
+    Operativo --> Baja: Decommission
+    Baja --> [*]: Removed from System
+```
+
+### Updating Asset State
+
+```php
+// Transition asset to maintenance
+$activo = Activo::find($id);
+$activo->estado = EstadoActivo::MANTENIMiENTO;
+$activo->save();
+
+// Check current state
+if ($activo->estado === EstadoActivo::OPERATIVO) {
+    // Asset is operational
+}
+```
+
+## Asset Filtering and Reporting
+
+### Filter by State
+
+```php
+// Get all operational assets
+$operativos = Activo::where('estado', EstadoActivo::OPERATIVO)->get();
+
+// Get assets requiring attention
+$atencion = Activo::whereIn('estado', [
+    EstadoActivo::MANTENIMiENTO,
+    EstadoActivo::FUERA_SERVICIO
+])->get();
+```
+
+### Filter by Location
+
+```php
+// Get all assets in a specific building
+$activos = Activo::whereHas('ubicacion', function ($query) use ($edificio) {
+    $query->where('edificio', $edificio);
+})->get();
+```
+
+### Asset Value Tracking
+
+```php
+// Calculate total asset value by state
+$valorOperativo = Activo::where('estado', EstadoActivo::OPERATIVO)
+    ->sum('valor');
+
+$valorTotal = Activo::whereNot('estado', EstadoActivo::BAJA)
+    ->sum('valor');
+```
+
+## Permissions Required
+
+<CardGroup cols={2}>
+  <Card title="View Assets" icon="eye">
+    **Permission**: `ver catalogo activos`
+    
+    **Roles**: All roles (Admin, Supervisor, Técnico, Reporter)
+    
+    Read-only access to asset catalog
+  </Card>
+  
+  <Card title="Manage Assets" icon="pen-to-square">
+    **Permission**: `gestionar activos`
+    
+    **Roles**: Admin, Supervisor
+    
+    Create, update, and delete assets
+  </Card>
+</CardGroup>
+
+## Best Practices
+
+<Accordion title="State Management">
+  - Always validate state transitions in your business logic
+  - Log state changes for audit purposes
+  - Update asset state automatically when maintenance is completed
+  - Never delete assets; use the `BAJA` state instead
+</Accordion>
+
+<Accordion title="Location Tracking">
+  - Keep location information up to date
+  - Use consistent naming conventions for buildings and rooms
+  - Consider barcode/QR code integration for physical verification
+  - Track location history for mobile assets
+</Accordion>
+
+<Accordion title="Value Management">
+  - Record acquisition cost in the `valor` field
+  - Consider depreciation in reporting
+  - Update value after major repairs or upgrades
+  - Separate asset value from maintenance costs
+</Accordion>
+
+<Accordion title="Performance">
+  - Use eager loading for related models
+  - Index foreign keys and state columns
+  - Cache frequently accessed asset lists
+  - Paginate large asset queries
+</Accordion>
+
+## Integration with Maintenance
+
+Assets are central to the maintenance workflow:
+
+```php
+// Create maintenance record for an asset
+$mantenimiento = Mantenimiento::create([
+    'activo_id' => $activo->id,
+    'supervisor_id' => auth()->id(),
+    'tipo' => TipoMantenimiento::PREVENTIVO,
+    'estado' => EstadoMantenimiento::PENDIENTE,
+    'descripcion' => 'Mantenimiento preventivo trimestral',
+    'fecha_apertura' => now(),
+]);
+
+// Update asset state
+$activo->estado = EstadoActivo::MANTENIMiENTO;
+$activo->save();
+```
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Maintenance Types" icon="wrench" href="/concepts/maintenance-types">
+    Learn about maintenance workflows
+  </Card>
+  
+  <Card title="Roles & Permissions" icon="users-gear" href="/concepts/roles-permissions">
+    Understand access control
+  </Card>
+  
+  <Card title="API Reference" icon="code" href="/api/assets/overview">
+    View asset API endpoints
+  </Card>
+</CardGroup>

@@ -1,0 +1,147 @@
+---
+title: 'Iniciar Sesión'
+api: 'POST /api/autenticacion/iniciar-sesion'
+description: 'Autentica un usuario y genera un token de acceso'
+---
+
+## Endpoint
+
+```
+POST /api/autenticacion/iniciar-sesion
+```
+
+Este endpoint permite a los usuarios autenticarse en el sistema GIMA. Al autenticarse exitosamente, el sistema genera un token de acceso (Bearer token) que debe ser incluido en las solicitudes a endpoints protegidos.
+
+## Request Body
+
+<ParamField body="email" type="string" required>
+  Dirección de correo electrónico del usuario. Debe ser un email válido registrado en el sistema.
+  
+  **Validación**: `required|email`
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Contraseña del usuario.
+  
+  **Validación**: `required`
+</ParamField>
+
+## Response
+
+<ResponseField name="estado" type="string">
+  Estado de la operación. Valores posibles: `"exito"` o `"error"`
+</ResponseField>
+
+<ResponseField name="mensaje" type="string">
+  Mensaje descriptivo del resultado de la operación
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Objeto que contiene la información del usuario autenticado y el token de acceso
+  
+  <ResponseField name="usuario" type="string">
+    Nombre del usuario autenticado
+  </ResponseField>
+  
+  <ResponseField name="roles" type="array">
+    Lista de roles asignados al usuario (ej: `["admin"]`, `["tecnico", "supervisor"]`)
+  </ResponseField>
+  
+  <ResponseField name="token" type="string">
+    Token de acceso (Bearer token) que debe ser incluido en las solicitudes a endpoints protegidos
+  </ResponseField>
+</ResponseField>
+
+## Status Codes
+
+<ResponseField name="200" type="Success">
+  Login exitoso. El usuario ha sido autenticado correctamente y se ha generado un token de acceso.
+</ResponseField>
+
+<ResponseField name="401" type="Unauthorized">
+  Credenciales inválidas. El email o la contraseña son incorrectos.
+</ResponseField>
+
+<ResponseField name="422" type="Validation Error">
+  Error de validación. Los datos proporcionados no cumplen con los requisitos (ej: email inválido, campos faltantes).
+</ResponseField>
+
+## Examples
+
+### Successful Login
+
+```bash cURL
+curl -X POST http://127.0.0.1:8000/api/autenticacion/iniciar-sesion \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "email": "admin@test.com",
+    "password": "12345678"
+  }'
+```
+
+**Response (200 OK)**
+
+```json
+{
+  "estado": "exito",
+  "mensaje": "Login correcto",
+  "data": {
+    "usuario": "Admin User",
+    "roles": ["admin"],
+    "token": "1|a8K9mN3vR7xY2qW5eT4pL6jH8dF1sA0cX9bV7nM3"
+  }
+}
+```
+
+### Invalid Credentials
+
+```bash cURL
+curl -X POST http://127.0.0.1:8000/api/autenticacion/iniciar-sesion \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "email": "usuario@test.com",
+    "password": "wrongpassword"
+  }'
+```
+
+**Response (401 Unauthorized)**
+
+```json
+{
+  "estado": "error",
+  "mensaje": "Credenciales inválidas"
+}
+```
+
+### Validation Error
+
+```bash cURL
+curl -X POST http://127.0.0.1:8000/api/autenticacion/iniciar-sesion \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "email": "invalid-email",
+    "password": "12345678"
+  }'
+```
+
+**Response (422 Validation Error)**
+
+```json
+{
+  "message": "The email field must be a valid email address.",
+  "errors": {
+    "email": [
+      "The email field must be a valid email address."
+    ]
+  }
+}
+```
+
+## Notes
+
+- El token generado debe ser guardado en el cliente y enviado en el header `Authorization: Bearer {token}` para acceder a endpoints protegidos.
+- Los tokens de acceso son generados usando Laravel Sanctum.
+- El nombre del dispositivo/token en el sistema es `token-acceso-api`.

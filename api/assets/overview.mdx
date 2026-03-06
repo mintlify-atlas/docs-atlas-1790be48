@@ -1,0 +1,115 @@
+---
+title: 'Assets API Overview'
+description: 'Manage physical and equipment assets in GIMA'
+icon: 'boxes-stacked'
+---
+
+## Introduction
+
+The Assets API allows you to manage physical assets (activos) in GIMA, including equipment and furniture. Assets are tracked throughout their lifecycle from operational status to decommissioning.
+
+## Asset Model
+
+Assets in GIMA represent physical items that require maintenance and tracking. Each asset:
+
+- Is associated with an **articulo** (item definition) that describes what it is
+- Has a **ubicacion** (location) indicating where it is physically located
+- Maintains a **estado** (status) tracking its operational state
+- Includes **valor** (value) for financial tracking
+- Links to maintenance records and failure reports
+
+### Asset States
+
+Assets can be in one of the following states:
+
+<ResponseField name="operativo" type="string">
+  Asset is operational and in active use
+</ResponseField>
+
+<ResponseField name="mantenimiento" type="string">
+  Asset is currently undergoing maintenance
+</ResponseField>
+
+<ResponseField name="fuera_servicio" type="string">
+  Asset is out of service but not decommissioned
+</ResponseField>
+
+<ResponseField name="baja" type="string">
+  Asset has been decommissioned
+</ResponseField>
+
+## Common Patterns
+
+### Asset Relationships
+
+Assets are connected to multiple entities:
+
+```json
+{
+  "id": 1,
+  "articulo_id": 5,
+  "ubicacion_id": 3,
+  "estado": "operativo",
+  "valor": 15000.00,
+  "articulo": {
+    "id": 5,
+    "tipo": "equipo",
+    "marca": "Dell",
+    "modelo": "Latitude 5420",
+    "descripcion": "Laptop para desarrollo"
+  },
+  "ubicacion": {
+    "id": 3,
+    "edificio": "Edificio A",
+    "piso": "3",
+    "salon": "301"
+  }
+}
+```
+
+### Asset Lifecycle
+
+1. **Creation**: Asset is registered with initial status `operativo`
+2. **Operation**: Asset is used in daily operations
+3. **Maintenance**: When maintenance is needed, status changes to `mantenimiento`
+4. **Issues**: Failure reports can be created for the asset
+5. **Decommission**: Asset status changes to `baja` when retired
+
+## Authentication & Authorization
+
+All asset endpoints require authentication with a Bearer token:
+
+```bash
+Authorization: Bearer {token}
+```
+
+### Role Requirements
+
+Different operations require specific roles:
+
+- **View assets**: All authenticated users
+- **Create/Update assets**: `admin`, `supervisor`
+- **Delete assets**: `admin` only
+- **Change asset status**: `admin`, `supervisor`, `tecnico`
+
+## Base URL
+
+All API endpoints are prefixed with:
+
+```
+/api/
+```
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Asset CRUD" icon="wrench" href="/api/assets/crud">
+    Create, read, update, and delete assets
+  </Card>
+  <Card title="Maintenance API" icon="screwdriver-wrench" href="/api/maintenance/overview">
+    Manage maintenance records for assets
+  </Card>
+  <Card title="Reports API" icon="triangle-exclamation" href="/api/reports/overview">
+    Create and track failure reports
+  </Card>
+</CardGroup>

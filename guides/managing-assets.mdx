@@ -1,0 +1,421 @@
+---
+title: Managing Assets
+description: Learn how to create and manage assets, locations, and inventory in GIMA
+---
+
+## Overview
+
+GIMA provides a comprehensive asset management system that allows you to track physical assets, their locations, and inventory items across your organization.
+
+## Asset Data Model
+
+Understanding the asset structure is essential for effective asset management:
+
+```mermaid
+graph TD
+    A[Articulo] -->|has many| B[Activo]
+    C[Ubicacion] -->|has many| B
+    B -->|has many| D[CalendarioMantenimiento]
+    B -->|has many| E[Mantenimiento]
+    B -->|has many| F[Reporte]
+```
+
+## Core Concepts
+
+<Steps>
+  <Step title="Articulos (Article Templates)">
+    Define generic item types with brand, model, and specifications that can be instantiated as assets.
+  </Step>
+  
+  <Step title="Activos (Assets)">
+    Specific instances of articles with unique locations, values, and operational states.
+  </Step>
+  
+  <Step title="Ubicaciones (Locations)">
+    Physical locations where assets are deployed (building, floor, room).
+  </Step>
+  
+  <Step title="Repuestos (Spare Parts)">
+    Inventory items used for maintenance and repairs with stock tracking.
+  </Step>
+</Steps>
+
+## Asset Structure
+
+### Activo Model
+
+Assets are the core entities in GIMA's inventory system.
+
+```php
+class Activo extends Model
+{
+    protected $fillable = [
+        'articulo_id',    // Reference to article template
+        'ubicacion_id',   // Physical location
+        'estado',         // Operational status
+        'valor',          // Asset value
+    ];
+}
+```
+
+### Asset States
+
+Assets can have the following operational states:
+
+<CodeGroup>
+
+```plaintext operativo
+Estado: operativo
+Description: Asset is fully operational and in active use
+Label: Operativo
+```
+
+```plaintext mantenimiento
+Estado: mantenimiento
+Description: Asset is currently under maintenance
+Label: En mantenimiento
+```
+
+```plaintext fuera_servicio
+Estado: fuera_servicio
+Description: Asset is temporarily out of service
+Label: Fuera de Servicio
+```
+
+```plaintext baja
+Estado: baja
+Description: Asset has been decommissioned
+Label: Dado de baja
+```
+
+</CodeGroup>
+
+## Creating Assets
+
+<Note>
+  Asset creation endpoints are typically restricted to admin and supervisor roles. Ensure you have the appropriate permissions.
+</Note>
+
+### Step 1: Create or Select Article Template
+
+First, define the article type (e.g., air conditioner, computer, pump):
+
+```json Article Example
+{
+  "tipo": "equipo_hvac",
+  "marca": "Carrier",
+  "modelo": "30GX-200",
+  "descripcion": "Aire acondicionado central 20 ton"
+}
+```
+
+### Step 2: Create or Select Location
+
+Define where the asset will be located:
+
+```json Location Example
+{
+  "edificio": "Edificio Principal",
+  "piso": "3",
+  "salon": "Sala de Servidores"
+}
+```
+
+### Step 3: Create Asset Instance
+
+Create a specific asset instance with the article and location:
+
+```json Asset Example
+{
+  "articulo_id": 1,
+  "ubicacion_id": 5,
+  "estado": "operativo",
+  "valor": 25000.00
+}
+```
+
+## Managing Locations
+
+### Ubicacion Model
+
+Locations represent physical spaces in your organization:
+
+```php
+class Ubicacion extends Model
+{
+    protected $fillable = [
+        'edificio',  // Building name
+        'piso',      // Floor number or name
+        'salon'      // Room or area name
+    ];
+}
+```
+
+### Example Location Structure
+
+<CodeGroup>
+
+```json Server Room
+{
+  "id": 1,
+  "edificio": "Edificio Principal",
+  "piso": "3",
+  "salon": "Sala de Servidores",
+  "created_at": "2024-01-15T10:00:00.000000Z",
+  "updated_at": "2024-01-15T10:00:00.000000Z"
+}
+```
+
+```json Manufacturing Floor
+{
+  "id": 2,
+  "edificio": "Planta de Producción",
+  "piso": "1",
+  "salon": "Línea de Ensamblaje A",
+  "created_at": "2024-01-15T10:00:00.000000Z",
+  "updated_at": "2024-01-15T10:00:00.000000Z"
+}
+```
+
+```json Warehouse
+{
+  "id": 3,
+  "edificio": "Bodega",
+  "piso": "Planta Baja",
+  "salon": "Zona de Almacenamiento B",
+  "created_at": "2024-01-15T10:00:00.000000Z",
+  "updated_at": "2024-01-15T10:00:00.000000Z"
+}
+```
+
+</CodeGroup>
+
+## Inventory Management
+
+### Repuesto Model
+
+Spare parts are tracked with stock levels and supplier information:
+
+```php
+class Repuesto extends Model
+{
+    protected $fillable = [
+        'proveedor_id',    // Supplier reference
+        'direccion_id',    // Storage location
+        'descripcion',     // Part description
+        'codigo',          // Part number/SKU
+        'stock',           // Current stock quantity
+        'stock_minimo',    // Minimum stock threshold
+        'costo',           // Unit cost
+    ];
+}
+```
+
+### Example Spare Part Record
+
+```json
+{
+  "id": 15,
+  "proveedor_id": 3,
+  "direccion_id": 2,
+  "descripcion": "Filtro de aire HVAC 20x25x1",
+  "codigo": "FLT-HVAC-2025",
+  "stock": 45.00,
+  "stock_minimo": 10.00,
+  "costo": 15.50,
+  "created_at": "2024-01-10T08:00:00.000000Z",
+  "updated_at": "2024-03-05T14:30:00.000000Z"
+}
+```
+
+<Warning>
+  When stock falls below `stock_minimo`, the system should trigger reorder notifications. Implement monitoring to prevent stockouts of critical parts.
+</Warning>
+
+## Article Types
+
+### Articulos Model
+
+Article templates define reusable specifications:
+
+```php
+class Articulos extends Model
+{
+    protected $fillable = [
+        'tipo',          // Article type (enum)
+        'marca',         // Brand/manufacturer
+        'modelo',        // Model number
+        'descripcion'    // Detailed description
+    ];
+}
+```
+
+### Common Article Examples
+
+<CodeGroup>
+
+```json HVAC Equipment
+{
+  "id": 1,
+  "tipo": "equipo_hvac",
+  "marca": "Carrier",
+  "modelo": "30GX-200",
+  "descripcion": "Chiller enfriado por agua de 200 toneladas para sistema centralizado"
+}
+```
+
+```json Computer Equipment
+{
+  "id": 2,
+  "tipo": "equipo_informatico",
+  "marca": "Dell",
+  "modelo": "PowerEdge R740",
+  "descripcion": "Servidor rack 2U con procesadores Xeon y 128GB RAM"
+}
+```
+
+```json Industrial Machinery
+{
+  "id": 3,
+  "tipo": "maquinaria_industrial",
+  "marca": "Siemens",
+  "modelo": "S7-1500",
+  "descripcion": "PLC para control de procesos industriales"
+}
+```
+
+</CodeGroup>
+
+## Asset Relationships
+
+Assets maintain relationships with other entities in GIMA:
+
+### Maintenance Calendar
+
+Each asset can have scheduled maintenance events:
+
+```php
+$activo->calendarioMantenimientos()->get();
+// Returns collection of CalendarioMantenimiento records
+```
+
+### Maintenance History
+
+Track all maintenance work performed on an asset:
+
+```php
+$activo->mantenimientos()->get();
+// Returns collection of Mantenimiento records
+```
+
+### Failure Reports
+
+View all failure reports associated with an asset:
+
+```php
+$activo->reportes()->get();
+// Returns collection of Reporte records
+```
+
+## Asset Queries
+
+Common queries for asset management:
+
+<CodeGroup>
+
+```php Get Assets by Location
+// Find all assets in a specific location
+$ubicacion = Ubicacion::find($ubicacion_id);
+$activos = $ubicacion->activos;
+
+// With full details
+$activos = Ubicacion::with(['activos.articulo'])
+    ->find($ubicacion_id)
+    ->activos;
+```
+
+```php Get Assets by State
+// Find all operational assets
+$operativos = Activo::where('estado', 'operativo')->get();
+
+// Find assets under maintenance
+$enMantenimiento = Activo::where('estado', 'mantenimiento')->get();
+```
+
+```php Get Asset Details
+// Get complete asset information
+$activo = Activo::with([
+    'articulo',
+    'ubicacion',
+    'calendarioMantenimientos',
+    'mantenimientos',
+    'reportes'
+])->find($activo_id);
+```
+
+```php Calculate Asset Value
+// Get total asset value by location
+$totalValue = Ubicacion::find($ubicacion_id)
+    ->activos()
+    ->sum('valor');
+
+// Get total organizational asset value
+$totalOrgValue = Activo::sum('valor');
+```
+
+</CodeGroup>
+
+## Best Practices
+
+<Steps>
+  <Step title="Maintain accurate location data">
+    Ensure location information is up-to-date when assets are moved. Accurate location data is critical for maintenance scheduling and emergency response.
+  </Step>
+  
+  <Step title="Track asset values">
+    Record initial asset values and update them during major repairs or upgrades. This data is essential for financial reporting and insurance.
+  </Step>
+  
+  <Step title="Use consistent naming conventions">
+    Establish standard naming conventions for buildings, floors, and rooms to ensure consistency across the organization.
+  </Step>
+  
+  <Step title="Monitor spare part inventory">
+    Regularly check stock levels against minimum thresholds. Set up automated alerts when inventory falls below critical levels.
+  </Step>
+  
+  <Step title="Document asset specifications">
+    Include detailed descriptions in article templates to help maintenance technicians quickly identify correct parts and procedures.
+  </Step>
+</Steps>
+
+## Common Workflows
+
+### Adding a New Asset
+
+1. Create or locate the article template (Articulos)
+2. Create or locate the physical location (Ubicacion)
+3. Create the asset instance (Activo) linking article and location
+4. Set initial estado to "operativo"
+5. Record the asset valor for financial tracking
+6. Schedule preventive maintenance in CalendarioMantenimiento
+
+### Moving an Asset
+
+1. Identify the asset by ID
+2. Verify the new location exists
+3. Update the asset's `ubicacion_id`
+4. Update any scheduled maintenance records if technician assignments need changes
+5. Document the move in audit logs
+
+### Decommissioning an Asset
+
+1. Update asset estado to "baja"
+2. Cancel any pending maintenance schedules
+3. Close or reassign open maintenance work orders
+4. Update inventory records if asset contains recoverable parts
+5. Archive asset documentation
+
+<Note>
+  Asset management operations typically require `supervisor` or `admin` roles. Ensure proper authorization checks are in place before allowing asset creation, updates, or deletion.
+</Note>

@@ -1,0 +1,506 @@
+---
+title: Scheduling Maintenance
+description: Learn how to set up maintenance calendars and schedules in GIMA
+---
+
+## Overview
+
+GIMA's maintenance scheduling system allows you to plan and track preventive, predictive, and corrective maintenance activities across all assets in your organization.
+
+## Maintenance Types
+
+GIMA supports three types of maintenance activities:
+
+<CodeGroup>
+
+```plaintext Preventivo
+Tipo: preventivo
+
+Scheduled maintenance performed at regular intervals to prevent failures and extend asset life.
+
+Examples:
+- Regular filter changes
+- Lubrication schedules
+- Annual inspections
+- Calibration checks
+```
+
+```plaintext Predictivo
+Tipo: predictivo
+
+Condition-based maintenance scheduled based on asset monitoring and performance data.
+
+Examples:
+- Vibration analysis
+- Thermal imaging
+- Oil analysis
+- Performance trending
+```
+
+```plaintext Correctivo
+Tipo: correctivo
+
+Reactive maintenance performed after a failure or problem is detected.
+
+Examples:
+- Emergency repairs
+- Breakdown response
+- Failure corrections
+- Issue resolution
+```
+
+</CodeGroup>
+
+## Calendar Model
+
+### CalendarioMantenimiento Structure
+
+The maintenance calendar tracks scheduled maintenance events:
+
+```php
+class CalendarioMantenimiento extends Model
+{
+    protected $table = 'calendario_mantenimientos';
+    
+    protected $fillable = [
+        'activo_id',              // Asset being maintained
+        'tecnico_asignado_id',    // Assigned technician
+        'tipo',                   // Maintenance type (enum)
+        'fecha_programada',       // Scheduled date/time
+        'descripcion',            // Work description
+        'estado',                 // Current status (enum)
+    ];
+    
+    protected $casts = [
+        'fecha_programada' => 'datetime',
+        'tipo' => TipoMantenimiento::class,
+        'estado' => EstadoMantenimiento::class,
+    ];
+}
+```
+
+## Maintenance States
+
+Scheduled maintenance can be in one of four states:
+
+<CodeGroup>
+
+```plaintext Pendiente
+Estado: pendiente
+Description: Maintenance is scheduled but not yet started
+Label: Pendiente
+
+Typical for:
+- Future scheduled work
+- Awaiting resource allocation
+- Not yet due
+```
+
+```plaintext En Proceso
+Estado: en_proceso
+Description: Maintenance work is currently being performed
+Label: En Proceso
+
+Typical for:
+- Active work orders
+- Technician on-site
+- Work in progress
+```
+
+```plaintext Completado
+Estado: completado
+Description: Maintenance has been completed successfully
+Label: Completado
+
+Typical for:
+- Finished work
+- Documented completion
+- Asset returned to service
+```
+
+```plaintext Cancelado
+Estado: cancelado
+Description: Scheduled maintenance was cancelled
+Label: Cancelado
+
+Typical for:
+- Asset decommissioned
+- Rescheduled work
+- Superseded by emergency repair
+```
+
+</CodeGroup>
+
+## Creating Maintenance Schedules
+
+<Steps>
+  <Step title="Identify the asset">
+    Determine which asset requires scheduled maintenance using its `activo_id`.
+  </Step>
+  
+  <Step title="Assign a technician">
+    Select a qualified technician using their `user_id` as `tecnico_asignado_id`.
+  </Step>
+  
+  <Step title="Set maintenance type">
+    Choose from `preventivo`, `predictivo`, or `correctivo` based on the work nature.
+  </Step>
+  
+  <Step title="Schedule date and time">
+    Set the `fecha_programada` field with the planned maintenance date.
+  </Step>
+  
+  <Step title="Add description">
+    Provide detailed instructions for the maintenance work to be performed.
+  </Step>
+</Steps>
+
+## Example Schedule Creation
+
+<Note>
+  Scheduling maintenance typically requires `supervisor` or `admin` roles.
+</Note>
+
+### Preventive Maintenance Example
+
+```json Create Preventive Maintenance
+{
+  "activo_id": 12,
+  "tecnico_asignado_id": 5,
+  "tipo": "preventivo",
+  "fecha_programada": "2024-04-15 09:00:00",
+  "descripcion": "Cambio trimestral de filtros HVAC y limpieza de serpentines",
+  "estado": "pendiente"
+}
+```
+
+### Predictive Maintenance Example
+
+```json Create Predictive Maintenance
+{
+  "activo_id": 8,
+  "tecnico_asignado_id": 7,
+  "tipo": "predictivo",
+  "fecha_programada": "2024-04-20 14:00:00",
+  "descripcion": "Análisis de vibración en motor eléctrico basado en alertas del sistema de monitoreo",
+  "estado": "pendiente"
+}
+```
+
+### Corrective Maintenance Example
+
+```json Create Corrective Maintenance
+{
+  "activo_id": 15,
+  "tecnico_asignado_id": 6,
+  "tipo": "correctivo",
+  "fecha_programada": "2024-04-10 08:00:00",
+  "descripcion": "Reparar fuga en válvula de control identificada en inspección rutinaria",
+  "estado": "pendiente"
+}
+```
+
+## Maintenance Relationships
+
+### Asset Relationship
+
+Access the asset being maintained:
+
+```php
+$calendario = CalendarioMantenimiento::find($id);
+$activo = $calendario->activo;
+
+// Get asset details
+echo "Asset: {$activo->articulo->marca} {$activo->articulo->modelo}";
+echo "Location: {$activo->ubicacion->edificio}, {$activo->ubicacion->salon}";
+```
+
+### Technician Relationship
+
+Access the assigned technician:
+
+```php
+$calendario = CalendarioMantenimiento::find($id);
+$tecnico = $calendario->tecnicoAsignado;
+
+// Get technician info
+echo "Assigned to: {$tecnico->name}";
+echo "Email: {$tecnico->email}";
+```
+
+## Querying Scheduled Maintenance
+
+<CodeGroup>
+
+```php Get Pending Maintenance
+// Get all pending maintenance tasks
+$pendientes = CalendarioMantenimiento::where('estado', 'pendiente')
+    ->orderBy('fecha_programada', 'asc')
+    ->get();
+
+// Get pending tasks for specific technician
+$misTareas = CalendarioMantenimiento::where('estado', 'pendiente')
+    ->where('tecnico_asignado_id', $tecnico_id)
+    ->with(['activo.articulo', 'activo.ubicacion'])
+    ->get();
+```
+
+```php Get Scheduled by Date Range
+// Get maintenance scheduled for next 7 days
+$proximaSemana = CalendarioMantenimiento::whereBetween('fecha_programada', [
+    now(),
+    now()->addDays(7)
+])->with(['activo', 'tecnicoAsignado'])->get();
+
+// Get overdue maintenance
+$vencidas = CalendarioMantenimiento::where('estado', 'pendiente')
+    ->where('fecha_programada', '<', now())
+    ->get();
+```
+
+```php Get Maintenance by Asset
+// Get all scheduled maintenance for an asset
+$activo = Activo::find($activo_id);
+$mantenimientos = $activo->calendarioMantenimientos()
+    ->orderBy('fecha_programada', 'desc')
+    ->get();
+
+// Get upcoming maintenance only
+$proximos = $activo->calendarioMantenimientos()
+    ->where('estado', 'pendiente')
+    ->where('fecha_programada', '>=', now())
+    ->get();
+```
+
+```php Get Maintenance by Type
+// Get all preventive maintenance schedules
+$preventivo = CalendarioMantenimiento::where('tipo', 'preventivo')
+    ->where('estado', 'pendiente')
+    ->get();
+
+// Get corrective maintenance history
+$correctivo = CalendarioMantenimiento::where('tipo', 'correctivo')
+    ->where('estado', 'completado')
+    ->orderBy('updated_at', 'desc')
+    ->get();
+```
+
+</CodeGroup>
+
+## Updating Maintenance Status
+
+### Starting Maintenance Work
+
+When a technician begins work:
+
+```json Update to In Progress
+{
+  "estado": "en_proceso"
+}
+```
+
+```php
+$calendario = CalendarioMantenimiento::find($id);
+$calendario->estado = EstadoMantenimiento::EN_PROCESO;
+$calendario->save();
+
+// Also update asset status
+$calendario->activo->estado = EstadoActivo::MANTENIMiENTO;
+$calendario->activo->save();
+```
+
+### Completing Maintenance Work
+
+When maintenance is finished:
+
+```json Update to Completed
+{
+  "estado": "completado"
+}
+```
+
+```php
+$calendario = CalendarioMantenimiento::find($id);
+$calendario->estado = EstadoMantenimiento::COMPLETADO;
+$calendario->save();
+
+// Return asset to operational status
+$calendario->activo->estado = EstadoActivo::OPERATIVO;
+$calendario->activo->save();
+```
+
+### Cancelling Maintenance
+
+When scheduled work needs to be cancelled:
+
+```json Update to Cancelled
+{
+  "estado": "cancelado"
+}
+```
+
+```php
+$calendario = CalendarioMantenimiento::find($id);
+$calendario->estado = EstadoMantenimiento::CANCELADO;
+$calendario->save();
+```
+
+## Recurring Maintenance Schedules
+
+For recurring preventive maintenance, implement a scheduling pattern:
+
+<CodeGroup>
+
+```php Monthly Schedule
+// Create monthly preventive maintenance for 12 months
+$activo_id = 12;
+$tecnico_id = 5;
+
+for ($i = 1; $i <= 12; $i++) {
+    CalendarioMantenimiento::create([
+        'activo_id' => $activo_id,
+        'tecnico_asignado_id' => $tecnico_id,
+        'tipo' => TipoMantenimiento::PREVENTIVO,
+        'fecha_programada' => now()->addMonths($i)->startOfMonth()->setTime(9, 0),
+        'descripcion' => 'Mantenimiento preventivo mensual - Inspección y limpieza',
+        'estado' => EstadoMantenimiento::PENDIENTE,
+    ]);
+}
+```
+
+```php Quarterly Schedule
+// Create quarterly maintenance for entire year
+$activo_id = 8;
+$tecnico_id = 7;
+
+for ($i = 1; $i <= 4; $i++) {
+    CalendarioMantenimiento::create([
+        'activo_id' => $activo_id,
+        'tecnico_asignado_id' => $tecnico_id,
+        'tipo' => TipoMantenimiento::PREVENTIVO,
+        'fecha_programada' => now()->addMonths($i * 3)->startOfMonth()->setTime(14, 0),
+        'descripcion' => 'Mantenimiento preventivo trimestral - Inspección completa',
+        'estado' => EstadoMantenimiento::PENDIENTE,
+    ]);
+}
+```
+
+```php Annual Schedule
+// Create annual maintenance
+CalendarioMantenimiento::create([
+    'activo_id' => 15,
+    'tecnico_asignado_id' => 6,
+    'tipo' => TipoMantenimiento::PREVENTIVO,
+    'fecha_programada' => now()->addYear()->startOfYear()->setTime(8, 0),
+    'descripcion' => 'Mantenimiento preventivo anual - Inspección mayor y certificación',
+    'estado' => EstadoMantenimiento::PENDIENTE,
+]);
+```
+
+</CodeGroup>
+
+## Technician Workload Management
+
+### View Technician Schedule
+
+```php
+// Get technician's upcoming schedule
+$tecnico_id = 5;
+$schedule = CalendarioMantenimiento::where('tecnico_asignado_id', $tecnico_id)
+    ->whereIn('estado', ['pendiente', 'en_proceso'])
+    ->orderBy('fecha_programada', 'asc')
+    ->with(['activo.articulo', 'activo.ubicacion'])
+    ->get();
+
+// Calculate workload
+$tasksThisWeek = CalendarioMantenimiento::where('tecnico_asignado_id', $tecnico_id)
+    ->whereBetween('fecha_programada', [now()->startOfWeek(), now()->endOfWeek()])
+    ->count();
+```
+
+### Reassign Maintenance Tasks
+
+```php
+// Reassign task to different technician
+$calendario = CalendarioMantenimiento::find($id);
+$calendario->tecnico_asignado_id = $nuevo_tecnico_id;
+$calendario->save();
+
+// Bulk reassignment
+CalendarioMantenimiento::where('tecnico_asignado_id', $tecnico_antiguo_id)
+    ->where('estado', 'pendiente')
+    ->update(['tecnico_asignado_id' => $nuevo_tecnico_id]);
+```
+
+## Notifications and Reminders
+
+<Warning>
+  Implement automated notifications to alert technicians of upcoming maintenance tasks. Consider notifications at 7 days, 1 day, and 1 hour before scheduled time.
+</Warning>
+
+### Notification Triggers
+
+- 7 days before scheduled date - Initial reminder
+- 24 hours before scheduled date - Day-before reminder
+- 1 hour before scheduled time - Immediate reminder
+- When maintenance becomes overdue
+- When maintenance status changes
+
+## Best Practices
+
+<Steps>
+  <Step title="Plan ahead">
+    Schedule preventive maintenance well in advance to ensure resource availability and minimize conflicts.
+  </Step>
+  
+  <Step title="Balance workloads">
+    Distribute maintenance tasks evenly across technicians to prevent burnout and ensure quality work.
+  </Step>
+  
+  <Step title="Use descriptive titles">
+    Write clear, specific descriptions that help technicians understand the work scope without additional research.
+  </Step>
+  
+  <Step title="Track completion rates">
+    Monitor the ratio of completed to scheduled maintenance to identify bottlenecks and resource constraints.
+  </Step>
+  
+  <Step title="Review and adjust schedules">
+    Regularly review maintenance schedules and adjust frequencies based on asset performance and failure patterns.
+  </Step>
+  
+  <Step title="Document cancellations">
+    Always document the reason when cancelling scheduled maintenance for audit and analysis purposes.
+  </Step>
+</Steps>
+
+## Common Workflows
+
+### Weekly Maintenance Planning
+
+1. Query upcoming maintenance for the next 7 days
+2. Verify technician availability and assignments
+3. Confirm spare parts availability for scheduled work
+4. Send reminder notifications to assigned technicians
+5. Review and address any overdue maintenance tasks
+
+### Daily Technician Assignment
+
+1. Check today's scheduled maintenance tasks
+2. Verify each task has an assigned technician
+3. Ensure technicians have access to work descriptions
+4. Monitor task progress throughout the day
+5. Update statuses as work is completed
+
+### Asset-Based Scheduling
+
+1. Review asset maintenance history
+2. Determine next maintenance interval based on type
+3. Check technician availability for proposed dates
+4. Create calendar entry with appropriate details
+5. Set up recurring schedule if applicable
+6. Notify assigned technician of new schedule
+
+<Note>
+  Integration with the Mantenimiento (work order) system ensures that completed calendar items automatically generate detailed maintenance records with costs, parts used, and work performed.
+</Note>

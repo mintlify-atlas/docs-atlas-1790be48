@@ -1,0 +1,440 @@
+---
+title: 'Asset CRUD Operations'
+description: 'Create, read, update, and delete asset records'
+icon: 'database'
+---
+
+## List Assets
+
+<Note>
+  This endpoint is expected to be implemented at `/api/activos`
+</Note>
+
+Retrieve a list of all assets in the system.
+
+```bash
+GET /api/activos
+```
+
+### Query Parameters
+
+<ParamField query="estado" type="string" optional>
+  Filter assets by status: `operativo`, `mantenimiento`, `fuera_servicio`, `baja`
+</ParamField>
+
+<ParamField query="ubicacion_id" type="integer" optional>
+  Filter assets by location ID
+</ParamField>
+
+<ParamField query="articulo_tipo" type="string" optional>
+  Filter by article type: `equipo` or `mobiliario`
+</ParamField>
+
+<ParamField query="include" type="string" optional>
+  Include related data: `articulo`, `ubicacion`, `mantenimientos`, `reportes`
+</ParamField>
+
+### Response
+
+<ResponseField name="data" type="array">
+  Array of asset objects
+  
+  <ResponseField name="id" type="integer">
+    Unique asset identifier
+  </ResponseField>
+  
+  <ResponseField name="articulo_id" type="integer" required>
+    Foreign key to articulos table
+  </ResponseField>
+  
+  <ResponseField name="ubicacion_id" type="integer" required>
+    Foreign key to ubicaciones table
+  </ResponseField>
+  
+  <ResponseField name="estado" type="string" required>
+    Asset status: `operativo`, `mantenimiento`, `fuera_servicio`, `baja`
+  </ResponseField>
+  
+  <ResponseField name="valor" type="float">
+    Asset monetary value
+  </ResponseField>
+  
+  <ResponseField name="created_at" type="datetime">
+    Creation timestamp
+  </ResponseField>
+  
+  <ResponseField name="updated_at" type="datetime">
+    Last update timestamp
+  </ResponseField>
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X GET "https://api.gima.example/api/activos?estado=operativo&include=articulo,ubicacion" \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+### Example Response
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "articulo_id": 5,
+      "ubicacion_id": 3,
+      "estado": "operativo",
+      "valor": 15000.00,
+      "created_at": "2026-01-15T10:30:00.000000Z",
+      "updated_at": "2026-01-15T10:30:00.000000Z",
+      "articulo": {
+        "id": 5,
+        "tipo": "equipo",
+        "marca": "Dell",
+        "modelo": "Latitude 5420",
+        "descripcion": "Laptop para desarrollo"
+      },
+      "ubicacion": {
+        "id": 3,
+        "edificio": "Edificio A",
+        "piso": "3",
+        "salon": "301"
+      }
+    }
+  ]
+}
+```
+
+---
+
+## Get Single Asset
+
+Retrieve detailed information about a specific asset.
+
+```bash
+GET /api/activos/{id}
+```
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  Asset ID
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="include" type="string" optional>
+  Include related data: `articulo`, `ubicacion`, `mantenimientos`, `reportes`, `calendarioMantenimientos`
+</ParamField>
+
+### Response
+
+<ResponseField name="data" type="object">
+  Asset object with all details
+  
+  <ResponseField name="id" type="integer">
+    Unique asset identifier
+  </ResponseField>
+  
+  <ResponseField name="articulo_id" type="integer">
+    Foreign key to articulos table
+  </ResponseField>
+  
+  <ResponseField name="ubicacion_id" type="integer">
+    Foreign key to ubicaciones table
+  </ResponseField>
+  
+  <ResponseField name="estado" type="string">
+    Current asset status
+  </ResponseField>
+  
+  <ResponseField name="valor" type="float">
+    Asset monetary value
+  </ResponseField>
+  
+  <ResponseField name="articulo" type="object">
+    Related article information
+  </ResponseField>
+  
+  <ResponseField name="ubicacion" type="object">
+    Current location details
+  </ResponseField>
+  
+  <ResponseField name="mantenimientos" type="array">
+    Related maintenance records
+  </ResponseField>
+  
+  <ResponseField name="reportes" type="array">
+    Related failure reports
+  </ResponseField>
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X GET "https://api.gima.example/api/activos/1?include=articulo,ubicacion,mantenimientos" \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+---
+
+## Create Asset
+
+Register a new asset in the system.
+
+```bash
+POST /api/activos
+```
+
+### Request Body
+
+<ParamField body="articulo_id" type="integer" required>
+  ID of the article this asset is based on
+</ParamField>
+
+<ParamField body="ubicacion_id" type="integer" required>
+  ID of the location where the asset is placed
+</ParamField>
+
+<ParamField body="estado" type="string" default="operativo">
+  Initial asset status: `operativo`, `mantenimiento`, `fuera_servicio`, `baja`
+</ParamField>
+
+<ParamField body="valor" type="float" optional>
+  Monetary value of the asset
+</ParamField>
+
+### Response
+
+<ResponseField name="data" type="object">
+  Newly created asset object
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X POST "https://api.gima.example/api/activos" \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "articulo_id": 5,
+    "ubicacion_id": 3,
+    "estado": "operativo",
+    "valor": 15000.00
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "data": {
+    "id": 1,
+    "articulo_id": 5,
+    "ubicacion_id": 3,
+    "estado": "operativo",
+    "valor": 15000.00,
+    "created_at": "2026-03-06T14:30:00.000000Z",
+    "updated_at": "2026-03-06T14:30:00.000000Z"
+  },
+  "message": "Asset created successfully"
+}
+```
+
+### Authorization
+
+<Warning>
+  Requires `admin` or `supervisor` role
+</Warning>
+
+---
+
+## Update Asset
+
+Update an existing asset's information.
+
+```bash
+PUT /api/activos/{id}
+PATCH /api/activos/{id}
+```
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  Asset ID to update
+</ParamField>
+
+### Request Body
+
+<ParamField body="articulo_id" type="integer" optional>
+  Update the article reference
+</ParamField>
+
+<ParamField body="ubicacion_id" type="integer" optional>
+  Move asset to a new location
+</ParamField>
+
+<ParamField body="estado" type="string" optional>
+  Change asset status: `operativo`, `mantenimiento`, `fuera_servicio`, `baja`
+</ParamField>
+
+<ParamField body="valor" type="float" optional>
+  Update asset value
+</ParamField>
+
+### Response
+
+<ResponseField name="data" type="object">
+  Updated asset object
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X PUT "https://api.gima.example/api/activos/1" \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "estado": "mantenimiento",
+    "ubicacion_id": 5
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "data": {
+    "id": 1,
+    "articulo_id": 5,
+    "ubicacion_id": 5,
+    "estado": "mantenimiento",
+    "valor": 15000.00,
+    "created_at": "2026-03-06T14:30:00.000000Z",
+    "updated_at": "2026-03-06T15:45:00.000000Z"
+  },
+  "message": "Asset updated successfully"
+}
+```
+
+### Authorization
+
+<Warning>
+  Requires `admin` or `supervisor` role
+</Warning>
+
+---
+
+## Delete Asset
+
+Remove an asset from the system.
+
+```bash
+DELETE /api/activos/{id}
+```
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  Asset ID to delete
+</ParamField>
+
+### Response
+
+```json
+{
+  "message": "Asset deleted successfully"
+}
+```
+
+### Authorization
+
+<Warning>
+  Requires `admin` role only
+</Warning>
+
+<Note>
+  Consider setting asset status to `baja` instead of deleting to preserve historical records
+</Note>
+
+---
+
+## Update Asset Status
+
+Change the operational status of an asset.
+
+```bash
+PATCH /api/activos/{id}/estado
+```
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  Asset ID
+</ParamField>
+
+### Request Body
+
+<ParamField body="estado" type="string" required>
+  New status: `operativo`, `mantenimiento`, `fuera_servicio`, `baja`
+</ParamField>
+
+### Example Request
+
+```bash
+curl -X PATCH "https://api.gima.example/api/activos/1/estado" \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "estado": "operativo"
+  }'
+```
+
+### Authorization
+
+Requires `admin`, `supervisor`, or `tecnico` role
+
+---
+
+## Common Error Responses
+
+### Validation Error (422)
+
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "articulo_id": ["The articulo id field is required."],
+    "ubicacion_id": ["The ubicacion id field is required."]
+  }
+}
+```
+
+### Not Found (404)
+
+```json
+{
+  "message": "Asset not found"
+}
+```
+
+### Unauthorized (401)
+
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+### Forbidden (403)
+
+```json
+{
+  "message": "This action is unauthorized."
+}
+```

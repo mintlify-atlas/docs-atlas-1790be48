@@ -1,0 +1,242 @@
+---
+title: 'Activo Model'
+description: 'Documentation for the Activo model - representing physical assets in the GIMA system'
+---
+
+## Overview
+
+The `Activo` model represents physical assets (furniture, equipment) that are managed within the GIMA system. Each asset is linked to an article definition, has a location, tracks its operational state, and maintains relationships with maintenance records and reports.
+
+## Model Information
+
+<ParamField path="table" type="string" default="activos">
+  Database table name
+</ParamField>
+
+<ParamField path="namespace" type="string">
+  `App\Models\Activo`
+</ParamField>
+
+## Fillable Fields
+
+The following fields can be mass-assigned:
+
+<ParamField path="articulo_id" type="integer" required>
+  Foreign key reference to the `articulos` table. Links this asset to its article definition (model, brand, specifications).
+</ParamField>
+
+<ParamField path="ubicacion_id" type="integer" required>
+  Foreign key reference to the `ubicaciones` table. Specifies where this asset is physically located.
+</ParamField>
+
+<ParamField path="estado" type="enum" default="operativo">
+  Current operational status of the asset. Uses the `EstadoActivo` enum.
+  
+  Possible values:
+  - `operativo` - Asset is operational
+  - `mantenimiento` - Asset is under maintenance
+  - `fuera_servicio` - Asset is out of service
+  - `baja` - Asset has been decommissioned
+</ParamField>
+
+<ParamField path="valor" type="float" default="null">
+  Monetary value of the asset. Can be null if value is not specified.
+</ParamField>
+
+## Casts
+
+The model automatically casts the following attributes:
+
+```php
+protected $casts = [
+    'estado' => EstadoActivo::class,  // Cast to enum
+    'valor' => 'float',               // Cast to float
+];
+```
+
+## Relationships
+
+### Belongs To
+
+#### articulo
+
+Returns the article definition (Articulos model) that this asset is based on.
+
+```php
+$activo = Activo::find(1);
+$articulo = $activo->articulo;
+
+echo $articulo->modelo;  // Access article model name
+echo $articulo->marca;   // Access article brand
+```
+
+**Relationship Details:**
+- **Type:** `BelongsTo`
+- **Related Model:** `App\Models\Articulos`
+- **Foreign Key:** `articulo_id`
+
+#### ubicacion
+
+Returns the location (Ubicacion model) where this asset is physically located.
+
+```php
+$activo = Activo::find(1);
+$ubicacion = $activo->ubicacion;
+
+echo $ubicacion->nombre;  // Access location name
+```
+
+**Relationship Details:**
+- **Type:** `BelongsTo`
+- **Related Model:** `App\Models\Ubicacion`
+- **Foreign Key:** `ubicacion_id`
+
+### Has Many
+
+#### calendarioMantenimientos
+
+Returns all scheduled maintenance entries for this asset.
+
+```php
+$activo = Activo::find(1);
+$calendarios = $activo->calendarioMantenimientos;
+
+foreach ($calendarios as $calendario) {
+    echo $calendario->fecha_programada;
+}
+```
+
+**Relationship Details:**
+- **Type:** `HasMany`
+- **Related Model:** `App\Models\CalendarioMantenimiento`
+- **Foreign Key:** `activo_id`
+
+#### mantenimientos
+
+Returns all maintenance records associated with this asset.
+
+```php
+$activo = Activo::find(1);
+$mantenimientos = $activo->mantenimientos;
+
+foreach ($mantenimientos as $mantenimiento) {
+    echo $mantenimiento->tipo;  // preventivo, correctivo, predictivo
+    echo $mantenimiento->estado;
+}
+```
+
+**Relationship Details:**
+- **Type:** `HasMany`
+- **Related Model:** `App\Models\Mantenimiento`
+- **Foreign Key:** `activo_id`
+
+#### reportes
+
+Returns all reports filed for this asset.
+
+```php
+$activo = Activo::find(1);
+$reportes = $activo->reportes;
+
+foreach ($reportes as $reporte) {
+    echo $reporte->descripcion;
+    echo $reporte->prioridad;
+}
+```
+
+**Relationship Details:**
+- **Type:** `HasMany`
+- **Related Model:** `App\Models\Reporte`
+- **Foreign Key:** `activo_id`
+
+## Usage Examples
+
+### Creating a New Asset
+
+```php
+use App\Models\Activo;
+use App\Enums\EstadoActivo;
+
+$activo = Activo::create([
+    'articulo_id' => 1,
+    'ubicacion_id' => 5,
+    'estado' => EstadoActivo::OPERATIVO,
+    'valor' => 1500.50,
+]);
+```
+
+### Updating Asset State
+
+```php
+use App\Enums\EstadoActivo;
+
+$activo = Activo::find(1);
+$activo->estado = EstadoActivo::MANTENIMiENTO;
+$activo->save();
+
+// Using enum label
+echo $activo->estado->label(); // "En mantenimiento"
+```
+
+### Querying Assets with Relationships
+
+```php
+// Get all operational assets with their locations
+$activos = Activo::with('ubicacion')
+    ->where('estado', EstadoActivo::OPERATIVO)
+    ->get();
+
+// Get asset with all maintenance history
+$activo = Activo::with('mantenimientos.tecnicoPrincipal')
+    ->find(1);
+
+// Get assets that have pending reports
+$activosConReportes = Activo::whereHas('reportes', function($query) {
+    $query->where('estado', 'abierto');
+})->get();
+```
+
+### Accessing Nested Relationships
+
+```php
+$activo = Activo::with(['articulo', 'ubicacion', 'mantenimientos'])->find(1);
+
+// Access article details
+echo "Modelo: {$activo->articulo->modelo}";
+echo "Marca: {$activo->articulo->marca}";
+
+// Access location
+echo "Ubicación: {$activo->ubicacion->nombre}";
+
+// Access maintenance records
+foreach ($activo->mantenimientos as $mant) {
+    echo "Tipo: {$mant->tipo}, Estado: {$mant->estado}";
+}
+```
+
+## Database Schema
+
+```sql
+CREATE TABLE activos (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    articulo_id BIGINT UNSIGNED NOT NULL,
+    estado VARCHAR(255) DEFAULT 'operativo',
+    ubicacion_id BIGINT UNSIGNED NOT NULL,
+    valor FLOAT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    
+    FOREIGN KEY (articulo_id) REFERENCES articulos(id),
+    FOREIGN KEY (ubicacion_id) REFERENCES ubicaciones(id)
+);
+```
+
+## Related Models
+
+- [Mantenimiento](/database/models/mantenimiento) - Maintenance records for assets
+- [Reporte](/database/models/reporte) - Issue reports for assets
+- [User](/database/models/user) - Users who interact with assets
+
+## Related Enums
+
+- [EstadoActivo](/database/enums/overview#estadoactivo) - Asset state enum

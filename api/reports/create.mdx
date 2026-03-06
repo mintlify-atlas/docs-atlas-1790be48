@@ -1,0 +1,622 @@
+---
+title: 'Creating Failure Reports'
+description: 'Submit and manage failure reports for assets'
+icon: 'plus'
+---
+
+## List Reports
+
+Retrieve a list of failure reports.
+
+```bash
+GET /api/reportes
+```
+
+### Query Parameters
+
+<ParamField query="estado" type="string" optional>
+  Filter by status: `abierto`, `asignado`, `en_progreso`, `resuelto`, `cerrado`
+</ParamField>
+
+<ParamField query="prioridad" type="string" optional>
+  Filter by priority: `alta`, `media`, `baja`
+</ParamField>
+
+<ParamField query="activo_id" type="integer" optional>
+  Filter reports for a specific asset
+</ParamField>
+
+<ParamField query="usuario_id" type="integer" optional>
+  Filter reports created by a specific user
+</ParamField>
+
+<ParamField query="fecha_desde" type="date" optional>
+  Filter reports created after this date
+</ParamField>
+
+<ParamField query="fecha_hasta" type="date" optional>
+  Filter reports created before this date
+</ParamField>
+
+<ParamField query="include" type="string" optional>
+  Include related data: `activo`, `usuario`, `mantenimientos`
+</ParamField>
+
+### Response
+
+```json
+{
+  "data": [
+    {
+      "id": 10,
+      "usuario_id": 15,
+      "activo_id": 5,
+      "descripcion": "Servidor presenta sobrecalentamiento constante",
+      "prioridad": "alta",
+      "estado": "abierto",
+      "created_at": "2026-03-05T14:30:00Z",
+      "updated_at": "2026-03-05T14:30:00Z"
+    }
+  ],
+  "meta": {
+    "total": 1,
+    "por_estado": {
+      "abierto": 1,
+      "asignado": 0,
+      "en_progreso": 0,
+      "resuelto": 0,
+      "cerrado": 0
+    },
+    "por_prioridad": {
+      "alta": 1,
+      "media": 0,
+      "baja": 0
+    }
+  }
+}
+```
+
+### Authorization
+
+All authenticated users can list reports. Regular users see only their own reports. Supervisors and admins see all reports.
+
+---
+
+## Get Single Report
+
+Retrieve detailed information about a specific report.
+
+```bash
+GET /api/reportes/{id}
+```
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  Report ID
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="include" type="string" optional>
+  Include related data: `activo`, `usuario`, `mantenimientos`
+</ParamField>
+
+### Response
+
+```json
+{
+  "data": {
+    "id": 10,
+    "usuario_id": 15,
+    "activo_id": 5,
+    "descripcion": "Servidor presenta sobrecalentamiento constante. Temperatura alcanza 85°C bajo carga normal.",
+    "prioridad": "alta",
+    "estado": "en_progreso",
+    "created_at": "2026-03-05T14:30:00Z",
+    "updated_at": "2026-03-06T09:00:00Z",
+    "usuario": {
+      "id": 15,
+      "name": "Juan Pérez",
+      "email": "juan.perez@gima.example"
+    },
+    "activo": {
+      "id": 5,
+      "estado": "mantenimiento",
+      "articulo": {
+        "tipo": "equipo",
+        "marca": "Dell",
+        "modelo": "PowerEdge R740"
+      },
+      "ubicacion": {
+        "edificio": "Data Center",
+        "piso": "1",
+        "salon": "Server Room A"
+      }
+    },
+    "mantenimientos": [
+      {
+        "id": 5,
+        "tipo": "correctivo",
+        "estado": "en_proceso",
+        "fecha_apertura": "2026-03-06T08:00:00Z",
+        "supervisor_id": 2,
+        "tecnico_principal_id": 3
+      }
+    ]
+  }
+}
+```
+
+---
+
+## Create Report
+
+Submit a new failure report for an asset.
+
+```bash
+POST /api/reportes
+```
+
+### Request Body
+
+<ParamField body="activo_id" type="integer" required>
+  ID of the asset with the issue
+</ParamField>
+
+<ParamField body="descripcion" type="string" required>
+  Detailed description of the failure or issue. Be specific about symptoms, when the issue started, and any relevant context.
+</ParamField>
+
+<ParamField body="prioridad" type="string" default="media">
+  Priority level: `alta`, `media`, `baja`
+</ParamField>
+
+### Priority Selection Guide
+
+<Accordion title="When to use 'alta' (high priority)">
+  - Asset is completely non-functional
+  - Safety hazard is present
+  - Critical business operations are impacted
+  - Multiple users are affected
+  - Issue is worsening rapidly
+</Accordion>
+
+<Accordion title="When to use 'media' (medium priority)">
+  - Asset has reduced functionality but is still usable
+  - Performance is significantly degraded
+  - Issue affects specific workflows
+  - Problem is stable but needs attention
+</Accordion>
+
+<Accordion title="When to use 'baja' (low priority)">
+  - Minor cosmetic issues
+  - Asset fully functional despite issue
+  - Workarounds are available
+  - Can be addressed during scheduled maintenance
+</Accordion>
+
+### Example Request
+
+```bash
+curl -X POST "https://api.gima.example/api/reportes" \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "activo_id": 5,
+    "descripcion": "Servidor presenta sobrecalentamiento constante. Temperatura alcanza 85°C bajo carga normal de trabajo. Ventiladores funcionan a máxima velocidad. Inicio de síntomas hace 3 días.",
+    "prioridad": "alta"
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "data": {
+    "id": 10,
+    "usuario_id": 15,
+    "activo_id": 5,
+    "descripcion": "Servidor presenta sobrecalentamiento constante. Temperatura alcanza 85°C bajo carga normal de trabajo. Ventiladores funcionan a máxima velocidad. Inicio de síntomas hace 3 días.",
+    "prioridad": "alta",
+    "estado": "abierto",
+    "created_at": "2026-03-06T14:30:00Z",
+    "updated_at": "2026-03-06T14:30:00Z"
+  },
+  "message": "Report created successfully"
+}
+```
+
+### Authorization
+
+All authenticated users can create reports.
+
+<Tip>
+  When creating a high-priority report, consider notifying supervisors immediately via email or push notification
+</Tip>
+
+---
+
+## Update Report
+
+Update an existing report's information.
+
+```bash
+PUT /api/reportes/{id}
+PATCH /api/reportes/{id}
+```
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  Report ID to update
+</ParamField>
+
+### Request Body
+
+<ParamField body="descripcion" type="string" optional>
+  Update the issue description
+</ParamField>
+
+<ParamField body="prioridad" type="string" optional>
+  Change priority: `alta`, `media`, `baja`
+</ParamField>
+
+<ParamField body="estado" type="string" optional>
+  Update status: `abierto`, `asignado`, `en_progreso`, `resuelto`, `cerrado`
+</ParamField>
+
+### Example Request
+
+```bash
+curl -X PATCH "https://api.gima.example/api/reportes/10" \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "estado": "asignado"
+  }'
+```
+
+### Authorization
+
+Requires `supervisor` or `admin` role
+
+<Warning>
+  Regular users cannot update reports after creation. Contact a supervisor for changes.
+</Warning>
+
+---
+
+## Assign Report
+
+Assign a report to a supervisor or technician.
+
+```bash
+POST /api/reportes/{id}/asignar
+```
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  Report ID
+</ParamField>
+
+### Request Body
+
+<ParamField body="supervisor_id" type="integer" required>
+  ID of the supervisor to assign
+</ParamField>
+
+<ParamField body="tecnico_id" type="integer" optional>
+  ID of the lead technician (if known)
+</ParamField>
+
+### Example Request
+
+```bash
+curl -X POST "https://api.gima.example/api/reportes/10/asignar" \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "supervisor_id": 2,
+    "tecnico_id": 3
+  }'
+```
+
+### Response
+
+```json
+{
+  "data": {
+    "id": 10,
+    "estado": "asignado",
+    "updated_at": "2026-03-06T15:00:00Z"
+  },
+  "message": "Report assigned successfully"
+}
+```
+
+### Authorization
+
+Requires `supervisor` or `admin` role
+
+---
+
+## Close Report
+
+Mark a report as closed after verification.
+
+```bash
+POST /api/reportes/{id}/cerrar
+```
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  Report ID
+</ParamField>
+
+### Request Body
+
+<ParamField body="notas_cierre" type="string" optional>
+  Notes about the resolution verification
+</ParamField>
+
+### Example Request
+
+```bash
+curl -X POST "https://api.gima.example/api/reportes/10/cerrar" \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "notas_cierre": "Verificado funcionamiento correcto. Temperatura estable en 45°C."
+  }'
+```
+
+### Response
+
+```json
+{
+  "data": {
+    "id": 10,
+    "estado": "cerrado",
+    "updated_at": "2026-03-07T16:00:00Z"
+  },
+  "message": "Report closed successfully"
+}
+```
+
+### Authorization
+
+Requires `supervisor`, `admin`, or must be the original report creator
+
+<Info>
+  Reports can only be closed if associated maintenance is completed and validated
+</Info>
+
+---
+
+## Delete Report
+
+Remove a report from the system.
+
+```bash
+DELETE /api/reportes/{id}
+```
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  Report ID to delete
+</ParamField>
+
+### Response
+
+```json
+{
+  "message": "Report deleted successfully"
+}
+```
+
+### Authorization
+
+Requires `admin` role only
+
+<Warning>
+  Reports with associated maintenance cannot be deleted. Consider closing instead.
+</Warning>
+
+---
+
+## Report Statistics
+
+Get aggregated statistics about reports.
+
+```bash
+GET /api/reportes/estadisticas
+```
+
+### Query Parameters
+
+<ParamField query="fecha_desde" type="date" optional>
+  Start date for statistics
+</ParamField>
+
+<ParamField query="fecha_hasta" type="date" optional>
+  End date for statistics
+</ParamField>
+
+<ParamField query="activo_id" type="integer" optional>
+  Statistics for specific asset
+</ParamField>
+
+### Response
+
+```json
+{
+  "data": {
+    "total_reportes": 245,
+    "por_estado": {
+      "abierto": 12,
+      "asignado": 8,
+      "en_progreso": 15,
+      "resuelto": 5,
+      "cerrado": 205
+    },
+    "por_prioridad": {
+      "alta": 35,
+      "media": 150,
+      "baja": 60
+    },
+    "tiempo_promedio_resolucion": {
+      "alta": "18.5 hours",
+      "media": "52.3 hours",
+      "baja": "168.5 hours"
+    },
+    "activos_con_mas_reportes": [
+      {
+        "activo_id": 5,
+        "total_reportes": 15,
+        "articulo": {
+          "marca": "Dell",
+          "modelo": "PowerEdge R740"
+        }
+      }
+    ],
+    "mttr_general": "45.2 hours",
+    "mtta_general": "4.3 hours"
+  }
+}
+```
+
+### Authorization
+
+Requires `reporter`, `supervisor`, or `admin` role
+
+---
+
+## Report Monthly Summary
+
+Generate monthly report for download.
+
+```bash
+GET /api/reportes/mensuales
+```
+
+<Note>
+  This endpoint is referenced in routes/api.php:49-51 under the reporter role
+</Note>
+
+### Query Parameters
+
+<ParamField query="mes" type="integer" required>
+  Month (1-12)
+</ParamField>
+
+<ParamField query="anio" type="integer" required>
+  Year (e.g., 2026)
+</ParamField>
+
+<ParamField query="formato" type="string" default="json">
+  Output format: `json`, `excel`, `pdf`
+</ParamField>
+
+### Example Request
+
+```bash
+curl -X GET "https://api.gima.example/api/reportes/mensuales?mes=3&anio=2026&formato=excel" \
+  -H "Authorization: Bearer {token}" \
+  --output reportes_marzo_2026.xlsx
+```
+
+### Authorization
+
+Requires `reporter` or `admin` role
+
+---
+
+## Best Practices
+
+### Writing Good Report Descriptions
+
+<Steps>
+  <Step title="Describe Symptoms">
+    What exactly is happening? Be specific about observable behavior.
+  </Step>
+  <Step title="Provide Context">
+    When did it start? Has it happened before? What changed recently?
+  </Step>
+  <Step title="Include Impact">
+    How does this affect work? How many people are impacted?
+  </Step>
+  <Step title="Add Details">
+    Include error messages, measurements, or any relevant data.
+  </Step>
+</Steps>
+
+#### Good Example
+
+```json
+{
+  "descripcion": "Servidor web presenta lentitud extrema desde el 5/03/2026 a las 14:00. Tiempo de respuesta aumentó de 200ms a 5000ms. Afecta a todos los usuarios del sistema. Logs muestran error 'connection pool exhausted'. CPU al 95% constante."
+}
+```
+
+#### Bad Example
+
+```json
+{
+  "descripcion": "No funciona bien"
+}
+```
+
+### Setting Priority
+
+<Tip>
+  When in doubt, start with `media` priority. Supervisors can escalate if needed.
+</Tip>
+
+<Warning>
+  Don't abuse `alta` priority. It should be reserved for genuine emergencies that require immediate response.
+</Warning>
+
+---
+
+## Common Error Responses
+
+### Validation Error (422)
+
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "activo_id": ["The activo id field is required."],
+    "descripcion": ["The descripcion field is required."]
+  }
+}
+```
+
+### Asset Not Found (404)
+
+```json
+{
+  "message": "Asset not found"
+}
+```
+
+### Unauthorized (401)
+
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+### Forbidden (403)
+
+```json
+{
+  "message": "You do not have permission to update this report"
+}
+```

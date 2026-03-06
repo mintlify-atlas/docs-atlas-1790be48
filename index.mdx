@@ -1,97 +1,142 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "GIMA Documentation"
+description: "Gestión Inteligente para el Mantenimiento de Activos - Comprehensive asset maintenance management system"
 ---
 
-## Setting up
+<img
+  className="block"
+  src="https://media.brand.dev/69d705f4-5e9b-4d51-bd5f-4788b2d5c4d2.svg"
+  alt="GIMA Logo"
+  style={{ width: '200px', marginBottom: '2rem' }}
+/>
 
-Get your documentation site up and running in minutes.
+# Welcome to GIMA
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+GIMA (Gestión Inteligente para el Mantenimiento de Activos) is a comprehensive asset maintenance management system designed to streamline maintenance operations, track asset lifecycles, and manage work orders with role-based access control.
 
-## Make it yours
+## Get Started
 
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
+<CardGroup cols={2}>
   <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
+    title="Quick Start"
+    icon="rocket"
+    href="/quickstart"
   >
-    Edit your docs locally and preview them in real time.
+    Get GIMA up and running in minutes
   </Card>
   <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
+    title="Installation Guide"
+    icon="download"
+    href="/installation"
   >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+    Step-by-step installation instructions
   </Card>
   <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
+    title="Authentication"
+    icon="key"
+    href="/guides/authentication"
   >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
-
-## Create beautiful pages
-
-Everything you need to create world-class documentation.
-
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+    Learn how to authenticate with the API
   </Card>
   <Card
-    title="Code samples"
+    title="API Reference"
     icon="code"
-    href="/essentials/code"
+    href="/api/auth/login"
   >
-    Add sample code to demonstrate how to use your product.
+    Explore the complete API documentation
+  </Card>
+</CardGroup>
+
+## Key Features
+
+GIMA provides a complete solution for asset maintenance management with the following capabilities:
+
+<CardGroup cols={2}>
+  <Card
+    title="Role-Based Access Control"
+    icon="users"
+    href="/concepts/roles-permissions"
+  >
+    Manage access with Admin, Supervisor, Técnico, and Reporter roles
   </Card>
   <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
+    title="Asset Lifecycle Management"
+    icon="box"
+    href="/concepts/asset-management"
   >
-    Display images and other media.
+    Track assets from acquisition to decommissioning with status monitoring
   </Card>
   <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
+    title="Maintenance Scheduling"
+    icon="calendar"
+    href="/concepts/maintenance-types"
   >
-    Write once and reuse across your docs.
+    Schedule preventive, corrective, and predictive maintenance
   </Card>
-</Columns>
+  <Card
+    title="Work Order Management"
+    icon="clipboard-list"
+    href="/guides/tracking-work"
+  >
+    Create, assign, and track maintenance work orders
+  </Card>
+  <Card
+    title="Failure Reporting"
+    icon="exclamation-triangle"
+    href="/guides/reporting-failures"
+  >
+    Report and manage asset failures with priority levels
+  </Card>
+  <Card
+    title="Inventory Tracking"
+    icon="warehouse"
+    href="/guides/managing-assets"
+  >
+    Track spare parts and material usage
+  </Card>
+</CardGroup>
 
-## Need inspiration?
+## Core Concepts
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+Understand the fundamental concepts of GIMA:
+
+<CardGroup cols={2}>
+  <Card
+    title="Architecture"
+    icon="diagram-project"
+    href="/concepts/architecture"
+  >
+    Learn about GIMA's system architecture and components
+  </Card>
+  <Card
+    title="Roles & Permissions"
+    icon="shield"
+    href="/concepts/roles-permissions"
+  >
+    Understand the permission system and role hierarchies
+  </Card>
+  <Card
+    title="Asset Management"
+    icon="boxes-stacked"
+    href="/concepts/asset-management"
+  >
+    Explore asset tracking and lifecycle management
+  </Card>
+  <Card
+    title="Maintenance Types"
+    icon="wrench"
+    href="/concepts/maintenance-types"
+  >
+    Learn about different maintenance strategies
+  </Card>
+</CardGroup>
+
+## Built With Laravel
+
+GIMA is built on the Laravel framework with the following technologies:
+
+- **Laravel 12** - Modern PHP framework
+- **Laravel Sanctum** - API authentication
+- **Spatie Permissions** - Role and permission management
+- **MySQL/PostgreSQL** - Database support
+- **REST API** - RESTful API architecture

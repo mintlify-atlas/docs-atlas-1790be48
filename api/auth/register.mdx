@@ -1,0 +1,187 @@
+---
+title: 'Registrar Usuario'
+api: 'POST /api/autenticacion/registrar'
+description: 'Registra un nuevo usuario en el sistema'
+---
+
+## Endpoint
+
+```
+POST /api/autenticacion/registrar
+```
+
+Este endpoint permite registrar un nuevo usuario en el sistema GIMA. El usuario registrado puede posteriormente autenticarse usando el endpoint de inicio de sesión.
+
+## Request Body
+
+<ParamField body="name" type="string" required>
+  Nombre completo del usuario.
+  
+  **Validación**: `required|string|max:255`
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  Dirección de correo electrónico del usuario. Debe ser única en el sistema.
+  
+  **Validación**: `required|email|unique:users,email`
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Contraseña del usuario. Debe tener al menos 8 caracteres.
+  
+  **Validación**: `required|string|min:8|confirmed`
+</ParamField>
+
+<ParamField body="password_confirmation" type="string" required>
+  Confirmación de la contraseña. Debe coincidir exactamente con el campo `password`.
+  
+  **Validación**: Requerido para la validación `confirmed` del campo password
+</ParamField>
+
+## Response
+
+<ResponseField name="estado" type="string">
+  Estado de la operación. Valor: `"exito"`
+</ResponseField>
+
+<ResponseField name="mensaje" type="string">
+  Mensaje descriptivo del resultado de la operación
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Objeto que contiene la información del usuario registrado
+  
+  <ResponseField name="usuario" type="string">
+    Nombre del usuario registrado
+  </ResponseField>
+  
+  <ResponseField name="email" type="string">
+    Dirección de correo electrónico del usuario registrado
+  </ResponseField>
+</ResponseField>
+
+## Status Codes
+
+<ResponseField name="201" type="Created">
+  Usuario registrado correctamente. El nuevo usuario ha sido creado en el sistema.
+</ResponseField>
+
+<ResponseField name="422" type="Validation Error">
+  Error de validación. Los datos proporcionados no cumplen con los requisitos (ej: email duplicado, contraseña muy corta, contraseñas no coinciden).
+</ResponseField>
+
+## Examples
+
+### Successful Registration
+
+```bash cURL
+curl -X POST http://127.0.0.1:8000/api/autenticacion/registrar \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Usuario Prueba",
+    "email": "prueba@test.com",
+    "password": "secret123",
+    "password_confirmation": "secret123"
+  }'
+```
+
+**Response (201 Created)**
+
+```json
+{
+  "estado": "exito",
+  "mensaje": "Usuario registrado correctamente",
+  "data": {
+    "usuario": "Usuario Prueba",
+    "email": "prueba@test.com"
+  }
+}
+```
+
+### Validation Error - Email Already Exists
+
+```bash cURL
+curl -X POST http://127.0.0.1:8000/api/autenticacion/registrar \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Usuario Duplicado",
+    "email": "admin@test.com",
+    "password": "secret123",
+    "password_confirmation": "secret123"
+  }'
+```
+
+**Response (422 Validation Error)**
+
+```json
+{
+  "message": "The email has already been taken.",
+  "errors": {
+    "email": [
+      "The email has already been taken."
+    ]
+  }
+}
+```
+
+### Validation Error - Password Too Short
+
+```bash cURL
+curl -X POST http://127.0.0.1:8000/api/autenticacion/registrar \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Usuario Prueba",
+    "email": "nuevo@test.com",
+    "password": "123",
+    "password_confirmation": "123"
+  }'
+```
+
+**Response (422 Validation Error)**
+
+```json
+{
+  "message": "The password field must be at least 8 characters.",
+  "errors": {
+    "password": [
+      "The password field must be at least 8 characters."
+    ]
+  }
+}
+```
+
+### Validation Error - Passwords Don't Match
+
+```bash cURL
+curl -X POST http://127.0.0.1:8000/api/autenticacion/registrar \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Usuario Prueba",
+    "email": "nuevo@test.com",
+    "password": "secret123",
+    "password_confirmation": "secret456"
+  }'
+```
+
+**Response (422 Validation Error)**
+
+```json
+{
+  "message": "The password field confirmation does not match.",
+  "errors": {
+    "password": [
+      "The password field confirmation does not match."
+    ]
+  }
+}
+```
+
+## Notes
+
+- El usuario registrado no tiene roles asignados por defecto. Los roles deben ser asignados posteriormente por un administrador.
+- La contraseña es encriptada usando `bcrypt` antes de ser almacenada en la base de datos.
+- Después del registro exitoso, el usuario debe usar el endpoint `/api/autenticacion/iniciar-sesion` para obtener un token de acceso.

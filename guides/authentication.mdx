@@ -1,0 +1,463 @@
+---
+title: Authentication
+description: Learn how to authenticate with GIMA's API using login and registration endpoints
+---
+
+## Overview
+
+GIMA uses Laravel Sanctum for API authentication with token-based access control. All protected endpoints require a Bearer token in the Authorization header.
+
+## Authentication Flow
+
+<Steps>
+  <Step title="Register a new user">
+    Create a new user account by providing name, email, and password.
+  </Step>
+  
+  <Step title="Login to get access token">
+    Submit credentials to receive a Bearer token for API access.
+  </Step>
+  
+  <Step title="Include token in requests">
+    Add the token to the Authorization header for all protected endpoints.
+  </Step>
+  
+  <Step title="Access profile information">
+    Retrieve your user profile and assigned roles.
+  </Step>
+</Steps>
+
+## Register New User
+
+Create a new user account in the GIMA system.
+
+### Endpoint
+
+```
+POST /api/autenticacion/registrar
+```
+
+### Request Body
+
+<ParamField body="name" type="string" required>
+  Full name of the user (max 255 characters)
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  Valid email address (must be unique in the system)
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Password (minimum 8 characters)
+</ParamField>
+
+<ParamField body="password_confirmation" type="string" required>
+  Must match the password field
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST http://127.0.0.1:8000/api/autenticacion/registrar \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Usuario Prueba",
+    "email": "prueba@test.com",
+    "password": "secret123",
+    "password_confirmation": "secret123"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('http://127.0.0.1:8000/api/autenticacion/registrar', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json'
+  },
+  body: JSON.stringify({
+    name: 'Usuario Prueba',
+    email: 'prueba@test.com',
+    password: 'secret123',
+    password_confirmation: 'secret123'
+  })
+});
+
+const data = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'http://127.0.0.1:8000/api/autenticacion/registrar',
+    headers={
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+    },
+    json={
+        'name': 'Usuario Prueba',
+        'email': 'prueba@test.com',
+        'password': 'secret123',
+        'password_confirmation': 'secret123'
+    }
+)
+
+data = response.json()
+```
+
+</CodeGroup>
+
+### Response
+
+<CodeGroup>
+
+```json 201 Created
+{
+  "estado": "exito",
+  "mensaje": "Usuario registrado correctamente",
+  "data": {
+    "usuario": "Usuario Prueba",
+    "email": "prueba@test.com"
+  }
+}
+```
+
+```json 422 Validation Error
+{
+  "message": "The email has already been taken.",
+  "errors": {
+    "email": [
+      "The email has already been taken."
+    ]
+  }
+}
+```
+
+</CodeGroup>
+
+<Note>
+  Newly registered users have no roles assigned by default. An administrator must assign roles (admin, tecnico, supervisor, reporter) through the role management system.
+</Note>
+
+## Login
+
+Authenticate with your credentials to receive an access token.
+
+### Endpoint
+
+```
+POST /api/autenticacion/iniciar-sesion
+```
+
+### Request Body
+
+<ParamField body="email" type="string" required>
+  Registered email address
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  User password
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST http://127.0.0.1:8000/api/autenticacion/iniciar-sesion \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "email": "admin@test.com",
+    "password": "12345678"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('http://127.0.0.1:8000/api/autenticacion/iniciar-sesion', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json'
+  },
+  body: JSON.stringify({
+    email: 'admin@test.com',
+    password: '12345678'
+  })
+});
+
+const data = await response.json();
+const token = data.data.token;
+
+// Store token for future requests
+localStorage.setItem('gima_token', token);
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'http://127.0.0.1:8000/api/autenticacion/iniciar-sesion',
+    headers={
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+    },
+    json={
+        'email': 'admin@test.com',
+        'password': '12345678'
+    }
+)
+
+data = response.json()
+token = data['data']['token']
+```
+
+</CodeGroup>
+
+### Response
+
+<CodeGroup>
+
+```json 200 Success
+{
+  "estado": "exito",
+  "mensaje": "Login correcto",
+  "data": {
+    "usuario": "Admin User",
+    "roles": ["admin"],
+    "token": "1|abcdefghijklmnopqrstuvwxyz1234567890"
+  }
+}
+```
+
+```json 401 Unauthorized
+{
+  "estado": "error",
+  "mensaje": "Credenciales inválidas"
+}
+```
+
+</CodeGroup>
+
+<Warning>
+  Store the access token securely. It provides full access to your account and should never be exposed in client-side code or version control.
+</Warning>
+
+## Get User Profile
+
+Retrieve the authenticated user's profile information and assigned roles.
+
+### Endpoint
+
+```
+GET /api/autenticacion/perfil
+```
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token obtained from login
+  
+  Format: `Bearer {token}`
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET http://127.0.0.1:8000/api/autenticacion/perfil \
+  -H "Authorization: Bearer 1|abcdefghijklmnopqrstuvwxyz1234567890" \
+  -H "Accept: application/json"
+```
+
+```javascript JavaScript
+const token = localStorage.getItem('gima_token');
+
+const response = await fetch('http://127.0.0.1:8000/api/autenticacion/perfil', {
+  method: 'GET',
+  headers: {
+    'Authorization': `Bearer ${token}`,
+    'Accept': 'application/json'
+  }
+});
+
+const profile = await response.json();
+```
+
+```python Python
+import requests
+
+token = 'your_access_token_here'
+
+response = requests.get(
+    'http://127.0.0.1:8000/api/autenticacion/perfil',
+    headers={
+        'Authorization': f'Bearer {token}',
+        'Accept': 'application/json'
+    }
+)
+
+profile = response.json()
+```
+
+</CodeGroup>
+
+### Response
+
+```json 200 Success
+{
+  "estado": "exito",
+  "data": {
+    "id": 1,
+    "name": "Admin User",
+    "email": "admin@test.com",
+    "email_verified_at": null,
+    "created_at": "2024-01-15T10:30:00.000000Z",
+    "updated_at": "2024-01-15T10:30:00.000000Z"
+  },
+  "roles_asignados": ["admin"]
+}
+```
+
+## User Roles
+
+GIMA implements role-based access control with the following roles:
+
+### Available Roles
+
+<CodeGroup>
+
+```plaintext Admin
+Role: admin
+
+Permissions:
+- Full system access
+- User management
+- Role assignment
+- Access to all protected routes
+- Dashboard: /api/admin/dashboard
+```
+
+```plaintext Técnico
+Role: tecnico
+
+Permissions:
+- View and complete work orders
+- Access technical zone
+- Record maintenance sessions
+- Report asset failures
+- Access: /api/tecnica/ordenes-trabajo
+```
+
+```plaintext Supervisor
+Role: supervisor
+
+Permissions:
+- All técnico permissions
+- Quality audits
+- Approve maintenance work
+- Assign work orders
+- Access: /api/supervision/auditoria
+```
+
+```plaintext Reporter
+Role: reporter
+
+Permissions:
+- Generate reports
+- Export data to Excel/PDF
+- View analytics
+- Access: /api/reportes/mensuales
+```
+
+</CodeGroup>
+
+<Note>
+  A user can have multiple roles. For example, a user with both `tecnico` and `supervisor` roles has combined permissions from both.
+</Note>
+
+## Protected Routes Example
+
+Here's how to access role-protected endpoints:
+
+<CodeGroup>
+
+```bash Admin Dashboard
+# Requires: admin role
+curl -X GET http://127.0.0.1:8000/api/admin/dashboard \
+  -H "Authorization: Bearer {admin_token}" \
+  -H "Accept: application/json"
+
+# Response 200:
+# {"mensaje": "Hola Admin, tienes control total."}
+
+# Response 403 (if not admin):
+# {"message": "Unauthorized"}
+```
+
+```bash Technical Zone
+# Requires: tecnico, supervisor, or admin role
+curl -X GET http://127.0.0.1:8000/api/tecnica/ordenes-trabajo \
+  -H "Authorization: Bearer {tecnico_token}" \
+  -H "Accept: application/json"
+
+# Response 200:
+# {"mensaje": "Listado de órdenes de trabajo (Visible para Técnico y Supervisor)"}
+```
+
+```bash Supervision Zone
+# Requires: supervisor or admin role
+curl -X GET http://127.0.0.1:8000/api/supervision/auditoria \
+  -H "Authorization: Bearer {supervisor_token}" \
+  -H "Accept: application/json"
+
+# Response 200:
+# {"mensaje": "Auditoría de calidad (Solo Supervisor)"}
+```
+
+```bash Reports Zone
+# Requires: reporter or admin role
+curl -X GET http://127.0.0.1:8000/api/reportes/mensuales \
+  -H "Authorization: Bearer {reporter_token}" \
+  -H "Accept: application/json"
+
+# Response 200:
+# {"mensaje": "Descarga de excel/pdf (Solo Reporter)"}
+```
+
+</CodeGroup>
+
+## Error Codes
+
+| Status Code | Description |
+|-------------|-------------|
+| 200 | Success - Request completed successfully |
+| 201 | Created - New user registered |
+| 401 | Unauthorized - Invalid credentials or missing token |
+| 403 | Forbidden - User lacks required role permissions |
+| 422 | Validation Error - Invalid input data |
+
+## Best Practices
+
+<Steps>
+  <Step title="Secure token storage">
+    Store tokens securely using HttpOnly cookies or secure storage mechanisms. Never expose tokens in URLs or client-side JavaScript.
+  </Step>
+  
+  <Step title="Handle token expiration">
+    Implement token refresh logic or prompt users to re-authenticate when tokens expire.
+  </Step>
+  
+  <Step title="Use HTTPS in production">
+    Always use HTTPS in production to encrypt authentication credentials and tokens in transit.
+  </Step>
+  
+  <Step title="Implement proper error handling">
+    Handle 401 and 403 errors gracefully by redirecting to login or showing appropriate error messages.
+  </Step>
+</Steps>

@@ -1,0 +1,179 @@
+---
+title: Introduction
+description: Welcome to GIMA - Intelligent Asset Maintenance Management System
+---
+
+# Welcome to GIMA
+
+**GIMA** (Gestión Inteligente para el Mantenimiento de Activos) is a comprehensive asset maintenance management system built with Laravel 12 and PostgreSQL. It provides organizations with powerful tools to track, schedule, and manage maintenance operations across all their physical assets.
+
+## What is GIMA?
+
+GIMA is an intelligent maintenance management platform designed to streamline the entire asset lifecycle - from registration and preventive maintenance scheduling to reactive repairs and comprehensive reporting. It enables organizations to:
+
+- **Track Assets**: Maintain a complete inventory of organizational assets with detailed information about location, status, and value
+- **Schedule Maintenance**: Plan and schedule preventive maintenance activities to minimize downtime
+- **Manage Work Orders**: Create, assign, and track maintenance work orders from initiation to completion
+- **Control Inventory**: Track spare parts and materials used during maintenance operations
+- **Generate Reports**: Access comprehensive analytics and reports on maintenance activities and costs
+- **Enforce Permissions**: Role-based access control ensures users only access relevant features
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Asset Management" icon="warehouse">
+    Complete lifecycle management of physical assets including registration, tracking, status monitoring, and location management.
+  </Card>
+  
+  <Card title="Maintenance Scheduling" icon="calendar-check">
+    Schedule preventive and corrective maintenance with automated notifications and technician assignment.
+  </Card>
+  
+  <Card title="Work Order Management" icon="clipboard-list">
+    Create and track maintenance work orders with cost tracking, progress monitoring, and validation workflows.
+  </Card>
+  
+  <Card title="Role-Based Access" icon="user-shield">
+    Four distinct user roles (Admin, Supervisor, Technician, Reporter) with granular permissions using Spatie Laravel Permission.
+  </Card>
+  
+  <Card title="Inventory Control" icon="boxes-stacked">
+    Track spare parts, materials, and suppliers with automatic inventory updates during maintenance.
+  </Card>
+  
+  <Card title="Audit & Reporting" icon="chart-line">
+    Comprehensive audit trails and reports for maintenance activities, costs, and asset performance.
+  </Card>
+</CardGroup>
+
+## Core Modules
+
+### Asset Management
+- Register and classify assets by type and category
+- Track asset location, status (operational, under maintenance, decommissioned)
+- Record asset value and depreciation
+- Link assets to maintenance schedules and history
+
+### Maintenance Operations
+- **Preventive Maintenance**: Schedule recurring maintenance based on time or usage
+- **Corrective Maintenance**: Respond to failure reports with work order creation
+- **Maintenance Calendar**: Visual calendar showing scheduled and in-progress work
+- **Session Tracking**: Log individual maintenance sessions with time and resources used
+
+### User Roles & Permissions
+
+<Tabs>
+  <Tab title="Admin">
+    **Full System Access**
+    - Manage users and roles
+    - Configure master data (locations, suppliers, spare parts)
+    - Access all system features
+    - View comprehensive reports
+  </Tab>
+  
+  <Tab title="Supervisor">
+    **Maintenance Coordination**
+    - Create and manage assets
+    - Schedule maintenance activities
+    - Assign work orders to technicians
+    - Validate completed maintenance
+    - Access supervisor dashboard
+  </Tab>
+  
+  <Tab title="Technician">
+    **Field Operations**
+    - View assigned tasks
+    - Register maintenance activities
+    - Record spare parts usage
+    - Update work order progress
+    - Submit failure reports
+  </Tab>
+  
+  <Tab title="Reporter">
+    **Basic Reporting**
+    - Submit failure reports
+    - View asset catalog (read-only)
+    - Track own submitted reports
+  </Tab>
+</Tabs>
+
+## Use Cases
+
+### Manufacturing Facilities
+Manage production equipment maintenance schedules, minimize machine downtime, and track maintenance costs per asset.
+
+### Healthcare Organizations
+Ensure medical equipment is properly maintained with compliance tracking and preventive maintenance schedules.
+
+### Educational Institutions
+Manage maintenance of buildings, HVAC systems, laboratory equipment, and IT infrastructure across multiple campuses.
+
+### Property Management
+Schedule and track maintenance for facilities, common areas, and tenant equipment across multiple properties.
+
+## Technology Stack
+
+<CodeGroup>
+```json Backend
+{
+  "framework": "Laravel 12",
+  "php": "^8.2",
+  "database": "PostgreSQL",
+  "authentication": "Laravel Sanctum",
+  "permissions": "Spatie Laravel Permission"
+}
+```
+
+```json Key Dependencies
+{
+  "laravel/framework": "^12.0",
+  "laravel/sanctum": "^4.0",
+  "spatie/laravel-permission": "^6.23",
+  "laravel/tinker": "^2.10.1"
+}
+```
+</CodeGroup>
+
+## Architecture Overview
+
+GIMA follows Laravel's MVC architecture with additional service layers for complex business logic:
+
+- **Models**: Eloquent ORM models for database entities (Activo, Mantenimiento, User, etc.)
+- **Controllers**: RESTful API controllers with role-based middleware
+- **Migrations**: Version-controlled database schema
+- **Seeders**: Initial data setup including roles, permissions, and test users
+- **Enums**: Type-safe enumerations for asset states, maintenance types, and user statuses
+
+## API-First Design
+
+GIMA provides a comprehensive RESTful API with:
+- Token-based authentication using Laravel Sanctum
+- Role-based route protection
+- JSON request/response format
+- Comprehensive error handling
+
+<Note>
+  GIMA is designed for internal organizational use with role-based access control. All API endpoints require authentication except for the login endpoint.
+</Note>
+
+## Getting Started
+
+Ready to get started with GIMA? Check out our guides:
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get up and running in minutes with our quick start guide
+  </Card>
+  
+  <Card title="Installation" icon="download" href="/installation">
+    Detailed installation instructions for production environments
+  </Card>
+</CardGroup>
+
+## Support & Contribution
+
+GIMA is built with Laravel 12 and follows Laravel best practices. For Laravel-specific questions, refer to the [Laravel Documentation](https://laravel.com/docs).
+
+<Warning>
+  GIMA requires PHP 8.2 or higher and PostgreSQL database. Ensure your environment meets these requirements before installation.
+</Warning>

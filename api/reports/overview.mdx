@@ -1,0 +1,298 @@
+---
+title: 'Reports API Overview'
+description: 'Create and manage failure reports for assets in GIMA'
+icon: 'triangle-exclamation'
+---
+
+## Introduction
+
+The Reports API manages failure reports (reportes) in GIMA. Reports are created when users identify issues with assets that require attention. These reports trigger corrective maintenance workflows.
+
+## Report Model
+
+Failure reports capture asset issues and drive the maintenance workflow. Each report:
+
+- Is created by a **usuario** (user) who identified the issue
+- References the affected **activo** (asset)
+- Contains a **descripcion** (description) of the problem
+- Has a **prioridad** (priority) level indicating urgency
+- Tracks **estado** (status) through its lifecycle
+- Can spawn **mantenimientos** (maintenance records) to address the issue
+
+### Report Fields
+
+<ResponseField name="id" type="integer">
+  Unique report identifier
+</ResponseField>
+
+<ResponseField name="usuario_id" type="integer" required>
+  ID of the user who created the report
+</ResponseField>
+
+<ResponseField name="activo_id" type="integer" required>
+  ID of the affected asset
+</ResponseField>
+
+<ResponseField name="descripcion" type="string" required>
+  Description of the failure or issue
+</ResponseField>
+
+<ResponseField name="prioridad" type="string" required>
+  Priority level: `alta`, `media`, `baja`
+</ResponseField>
+
+<ResponseField name="estado" type="string" required>
+  Current status: `abierto`, `asignado`, `en_progreso`, `resuelto`, `cerrado`
+</ResponseField>
+
+<ResponseField name="created_at" type="datetime">
+  Report creation timestamp
+</ResponseField>
+
+<ResponseField name="updated_at" type="datetime">
+  Last update timestamp
+</ResponseField>
+
+### Priority Levels
+
+<ResponseField name="alta" type="string">
+  High priority - immediate attention required. Asset is non-functional or poses safety risk.
+</ResponseField>
+
+<ResponseField name="media" type="string">
+  Medium priority - attention needed soon. Asset functionality is degraded but operational.
+</ResponseField>
+
+<ResponseField name="baja" type="string">
+  Low priority - can be addressed during scheduled maintenance. Minor issues.
+</ResponseField>
+
+### Report States
+
+<ResponseField name="abierto" type="string">
+  Report has been created but not yet reviewed
+</ResponseField>
+
+<ResponseField name="asignado" type="string">
+  Report has been assigned to a supervisor/technician
+</ResponseField>
+
+<ResponseField name="en_progreso" type="string">
+  Active maintenance is underway to address the issue
+</ResponseField>
+
+<ResponseField name="resuelto" type="string">
+  Issue has been fixed, awaiting verification
+</ResponseField>
+
+<ResponseField name="cerrado" type="string">
+  Report is closed and verified as resolved
+</ResponseField>
+
+## Report Workflow
+
+```mermaid
+graph TD
+    A[User Creates Report] --> B[abierto]
+    B --> C[Supervisor Reviews]
+    C --> D[asignado]
+    D --> E[Create Maintenance]
+    E --> F[en_progreso]
+    F --> G[Complete Maintenance]
+    G --> H[resuelto]
+    H --> I[Verify Fix]
+    I --> J[cerrado]
+```
+
+### Workflow Steps
+
+<Steps>
+  <Step title="Report Creation">
+    Any authenticated user identifies an asset issue and creates a report with estado="abierto"
+  </Step>
+  <Step title="Assignment">
+    Supervisor reviews the report and assigns it to a technician (estado="asignado")
+  </Step>
+  <Step title="Maintenance Creation">
+    System creates corrective maintenance record linked to the report
+  </Step>
+  <Step title="In Progress">
+    Maintenance begins and report estado changes to "en_progreso"
+  </Step>
+  <Step title="Resolution">
+    Maintenance is completed and report estado becomes "resuelto"
+  </Step>
+  <Step title="Verification">
+    Supervisor or original reporter verifies the fix works
+  </Step>
+  <Step title="Closure">
+    Report estado is set to "cerrado" and the workflow completes
+  </Step>
+</Steps>
+
+## Authentication & Authorization
+
+Reports endpoints require authentication:
+
+```bash
+Authorization: Bearer {token}
+```
+
+### Role Requirements
+
+- **Create reports**: All authenticated users
+- **View reports**: All authenticated users (own reports), `supervisor` and `admin` (all reports)
+- **Update reports**: `supervisor`, `admin`
+- **Assign reports**: `supervisor`, `admin`
+- **Close reports**: `supervisor`, `admin`, or original creator
+- **Delete reports**: `admin` only
+
+<Info>
+  Regular users can create reports for any asset but can only view their own reports
+</Info>
+
+## Complete Report Example
+
+```json
+{
+  "id": 10,
+  "usuario_id": 15,
+  "activo_id": 5,
+  "descripcion": "Servidor presenta sobrecalentamiento constante. Temperatura alcanza 85°C bajo carga normal.",
+  "prioridad": "alta",
+  "estado": "resuelto",
+  "created_at": "2026-03-05T14:30:00Z",
+  "updated_at": "2026-03-07T16:00:00Z",
+  "usuario": {
+    "id": 15,
+    "name": "Juan Pérez",
+    "email": "juan.perez@gima.example"
+  },
+  "activo": {
+    "id": 5,
+    "estado": "operativo",
+    "articulo": {
+      "tipo": "equipo",
+      "marca": "Dell",
+      "modelo": "PowerEdge R740",
+      "descripcion": "Servidor de aplicaciones"
+    },
+    "ubicacion": {
+      "edificio": "Data Center",
+      "piso": "1",
+      "salon": "Server Room A"
+    }
+  },
+  "mantenimientos": [
+    {
+      "id": 5,
+      "tipo": "correctivo",
+      "estado": "completado",
+      "fecha_apertura": "2026-03-06T08:00:00Z",
+      "fecha_cierre": "2026-03-07T17:00:00Z",
+      "descripcion": "Reparación de sistema de enfriamiento",
+      "validado": true,
+      "costo_total": 2500.00,
+      "supervisor": {
+        "id": 2,
+        "name": "Carlos Supervisor"
+      },
+      "tecnico_principal": {
+        "id": 3,
+        "name": "Ana Técnico"
+      }
+    }
+  ]
+}
+```
+
+## Key Concepts
+
+### Report to Maintenance Link
+
+Reports and maintenance are tightly integrated:
+
+- A report can have multiple maintenance records addressing the same issue
+- Each corrective maintenance must reference a report via `reporte_id`
+- When maintenance is completed, the report status updates automatically
+- Reports track the full history of attempts to resolve the issue
+
+### Priority and Response Times
+
+Priority levels guide response expectations:
+
+| Prioridad | Expected Response | Expected Resolution |
+|-----------|------------------|--------------------|
+| alta      | < 2 hours       | < 24 hours         |
+| media     | < 8 hours       | < 3 days           |
+| baja      | < 24 hours      | Next scheduled maintenance |
+
+### Asset State Management
+
+<Warning>
+  When a high-priority report is created, consider automatically updating the asset's estado to "fuera_servicio" until resolved
+</Warning>
+
+## Common Patterns
+
+### Creating a High-Priority Report
+
+```json
+{
+  "activo_id": 5,
+  "descripcion": "Servidor presenta sobrecalentamiento constante",
+  "prioridad": "alta"
+}
+```
+
+### Filtering Reports by Status
+
+```bash
+GET /api/reportes?estado=abierto&prioridad=alta
+```
+
+### Including Related Data
+
+```bash
+GET /api/reportes/{id}?include=activo,usuario,mantenimientos
+```
+
+## Base URL
+
+Report endpoints can be accessed through different zones:
+
+```
+# Create and view own reports (all users)
+/api/reportes/
+
+# View and manage all reports (reporters, supervisors, admins)
+/api/reportes/
+```
+
+## Metrics and Analytics
+
+<Info>
+  The reporter role has special access to generate reports and analytics
+</Info>
+
+Key metrics tracked:
+
+- **Mean Time to Acknowledge (MTTA)**: Time from report creation to assignment
+- **Mean Time to Repair (MTTR)**: Time from report creation to resolution
+- **Reports by Priority**: Distribution of alta/media/baja reports
+- **Reports by Asset**: Which assets have the most failures
+- **Resolution Rate**: Percentage of reports resolved within SLA
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Create Reports" icon="plus" href="/api/reports/create">
+    Submit new failure reports
+  </Card>
+  <Card title="Maintenance API" icon="screwdriver-wrench" href="/api/maintenance/overview">
+    Corrective maintenance triggered by reports
+  </Card>
+  <Card title="Assets API" icon="boxes-stacked" href="/api/assets/overview">
+    Assets that can have failure reports
+  </Card>
+</CardGroup>

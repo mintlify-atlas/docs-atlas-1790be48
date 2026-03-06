@@ -1,80 +1,422 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick Start
+description: Get up and running with GIMA in minutes
 ---
 
-## Get started in three steps
+# Quick Start Guide
 
-Get your documentation site running locally and make your first customization.
+This guide will help you get GIMA up and running quickly and take you through the essential steps to start managing your assets.
 
-### Step 1: Set up your local environment
+## Prerequisites
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+Before you begin, ensure you have:
 
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+- PHP 8.2 or higher installed
+- Composer dependency manager
+- PostgreSQL 12 or higher
+- Node.js and npm (for frontend assets)
+- Git (to clone the repository)
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  For detailed installation instructions, see the [Installation Guide](/installation).
 </Note>
+
+## Installation Steps
+
+<Steps>
+  <Step title="Clone the Repository">
+    Clone the GIMA repository to your local machine:
+    
+    ```bash
+    git clone <repository-url> gima
+    cd gima
+    ```
+  </Step>
+
+  <Step title="Install Dependencies">
+    Install PHP and JavaScript dependencies:
+    
+    <CodeGroup>
+    ```bash Composer
+    composer install
+    ```
+    
+    ```bash NPM
+    npm install
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Configure Environment">
+    Copy the example environment file and generate an application key:
+    
+    ```bash
+    cp .env.example .env
+    php artisan key:generate
+    ```
+    
+    Edit `.env` and configure your database connection:
+    
+    ```bash .env
+    DB_CONNECTION=pgsql
+    DB_HOST=127.0.0.1
+    DB_PORT=5432
+    DB_DATABASE=gima_bd
+    DB_USERNAME=postgres
+    DB_PASSWORD=your_password_here
+    ```
+    
+    <Warning>
+      Create the `gima_bd` database in PostgreSQL before running migrations.
+    </Warning>
+  </Step>
+
+  <Step title="Run Database Migrations">
+    Create the database tables:
+    
+    ```bash
+    php artisan migrate
+    ```
+    
+    This creates all necessary tables including users, assets, maintenance schedules, and more.
+  </Step>
+
+  <Step title="Seed Initial Data">
+    Populate the database with roles, permissions, and test users:
+    
+    ```bash
+    php artisan db:seed --class=RolesSeeder
+    ```
+    
+    This creates four test users with different roles:
+    
+    | Role | Email | Password |
+    |------|-------|----------|
+    | Admin | admin@test.com | 12345678 |
+    | Supervisor | supervisor@test.com | 12345678 |
+    | Technician | tecnico@test.com | 12345678 |
+    | Reporter | reporter@test.com | 12345678 |
+    
+    <Tip>
+      Change these passwords in production! These are for development only.
+    </Tip>
+  </Step>
+
+  <Step title="Start the Development Server">
+    Launch the Laravel development server:
+    
+    ```bash
+    php artisan serve
+    ```
+    
+    The API will be available at `http://localhost:8000`
+  </Step>
+</Steps>
+
+## Your First Workflow
+
+Let's walk through a complete maintenance workflow from login to dashboard view.
+
+### 1. Authenticate as Supervisor
+
+First, log in to get an access token:
+
+<CodeGroup>
+```bash cURL
+curl -X POST http://localhost:8000/api/autenticacion/iniciar-sesion \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "supervisor@test.com",
+    "password": "12345678"
+  }'
+```
+
+```javascript JavaScript (Fetch)
+const response = await fetch('http://localhost:8000/api/autenticacion/iniciar-sesion', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    email: 'supervisor@test.com',
+    password: '12345678'
+  })
+});
+
+const data = await response.json();
+const token = data.data.token;
+```
+
+```python Python (Requests)
+import requests
+
+response = requests.post(
+    'http://localhost:8000/api/autenticacion/iniciar-sesion',
+    json={
+        'email': 'supervisor@test.com',
+        'password': '12345678'
+    }
+)
+
+data = response.json()
+token = data['data']['token']
+```
+</CodeGroup>
+
+**Response:**
+```json
+{
+  "estado": "exito",
+  "mensaje": "Login correcto",
+  "data": {
+    "usuario": "Roberto Supervisor",
+    "roles": ["supervisor"],
+    "token": "1|abc123...xyz789"
+  }
+}
+```
+
+<Note>
+  Save the token - you'll need it for all subsequent API requests. Include it in the `Authorization` header as `Bearer {token}`.
+</Note>
+
+### 2. View Your Profile
+
+Verify your authentication and see your assigned roles:
+
+```bash
+curl -X GET http://localhost:8000/api/autenticacion/perfil \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+```
+
+**Response:**
+```json
+{
+  "estado": "exito",
+  "data": {
+    "id": 2,
+    "name": "Roberto Supervisor",
+    "email": "supervisor@test.com",
+    "telefono": null,
+    "estado": "activo"
+  },
+  "roles_asignados": ["supervisor"]
+}
+```
+
+### 3. Access the Supervisor Dashboard
+
+As a supervisor, you have access to the supervision area:
+
+```bash
+curl -X GET http://localhost:8000/api/supervision/auditoria \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+```
+
+**Response:**
+```json
+{
+  "mensaje": "Auditoría de calidad (Solo Supervisor)"
+}
+```
+
+<Tip>
+  Try accessing endpoints with different user roles to see how permissions work. For example, a technician cannot access `/api/supervision/*` routes.
+</Tip>
+
+### 4. Understanding Role-Based Access
+
+GIMA uses role-based access control. Here's what each role can access:
+
+<Tabs>
+  <Tab title="Admin Routes">
+    ```bash
+    # Full system access
+    GET  /api/admin/dashboard
+    # Plus all routes available to other roles
+    ```
+    
+    Admins have access to everything including user management and master data configuration.
+  </Tab>
+  
+  <Tab title="Supervisor Routes">
+    ```bash
+    # Supervision area
+    GET  /api/supervision/auditoria
+    
+    # Technical area (shared with technicians)
+    GET  /api/tecnica/ordenes-trabajo
+    
+    # Authentication
+    GET  /api/autenticacion/perfil
+    ```
+    
+    Supervisors can manage assets, schedule maintenance, and assign work orders.
+  </Tab>
+  
+  <Tab title="Technician Routes">
+    ```bash
+    # Technical area
+    GET  /api/tecnica/ordenes-trabajo
+    
+    # Authentication
+    GET  /api/autenticacion/perfil
+    ```
+    
+    Technicians can view and complete assigned maintenance tasks.
+  </Tab>
+  
+  <Tab title="Reporter Routes">
+    ```bash
+    # Reports area
+    GET  /api/reportes/mensuales
+    
+    # Authentication
+    GET  /api/autenticacion/perfil
+    ```
+    
+    Reporters can submit failure reports and view basic asset information.
+  </Tab>
+</Tabs>
+
+## Database Structure Overview
+
+Understanding the core tables will help you work with GIMA effectively:
+
+### Core Entities
+
+<AccordionGroup>
+  <Accordion title="users - System Users">
+    Stores user accounts with authentication details and role assignments.
+    
+    **Key fields:**
+    - `name`, `email`, `password` - Authentication credentials
+    - `telefono` - Contact phone number
+    - `estado` - User status (active/inactive)
+    - `aprobado_por` - Admin who approved the user
+    - Roles assigned via Spatie Permission package
+  </Accordion>
+
+  <Accordion title="activos - Physical Assets">
+    Central table for all organizational assets.
+    
+    **Key fields:**
+    - `articulo_id` - Links to asset type/category
+    - `ubicacion_id` - Current asset location
+    - `estado` - Asset state (operativo, en_mantenimiento, fuera_de_servicio)
+    - `valor` - Asset value for cost tracking
+  </Accordion>
+
+  <Accordion title="mantenimientos - Maintenance Work Orders">
+    Tracks all maintenance activities on assets.
+    
+    **Key fields:**
+    - `activo_id` - Asset being maintained
+    - `supervisor_id` - Supervising user
+    - `tecnico_principal_id` - Assigned technician
+    - `tipo` - Type (preventivo, correctivo)
+    - `reporte_id` - Optional linked failure report
+    - `fecha_apertura`, `fecha_cierre` - Maintenance timeframe
+    - `estado` - Status (pendiente, en_proceso, completado)
+    - `costo_total` - Total maintenance cost
+  </Accordion>
+
+  <Accordion title="calendario_mantenimientos - Maintenance Schedule">
+    Schedules future maintenance activities.
+    
+    **Key fields:**
+    - `activo_id` - Asset to be maintained
+    - `tipo` - Maintenance type (usually preventivo)
+    - `fecha_programada` - Scheduled date/time
+    - `tecnico_asignado` - Assigned technician
+    - `estado` - Status (pendiente, completado, cancelado)
+  </Accordion>
+
+  <Accordion title="repuestos - Spare Parts Inventory">
+    Tracks available spare parts and materials.
+    
+    **Usage tracked via:**
+    - `repuestos_usados` - Junction table linking maintenance to consumed parts
+    - `sesiones_mantenimiento` - Individual work sessions with time and resource tracking
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Detailed Installation" icon="download" href="/installation">
+    Production-ready setup with security best practices
+  </Card>
+  
+  <Card title="API Reference" icon="code" href="/api/auth/login">
+    Complete API endpoint documentation
+  </Card>
+  
+  <Card title="Asset Management" icon="warehouse" href="/guides/managing-assets">
+    Learn how to register and manage assets
+  </Card>
+  
+  <Card title="Scheduling Maintenance" icon="calendar" href="/guides/scheduling-maintenance">
+    Schedule preventive and corrective maintenance
+  </Card>
+</CardGroup>
+
+## Development Tips
+
+<Tip>
+  **Quick Development Server**: Use the composer script to start all services at once:
+  
+  ```bash
+  composer dev
+  ```
+  
+  This runs the Laravel server, queue worker, logs, and Vite concurrently.
+</Tip>
+
+<Warning>
+  **Authentication Required**: All API endpoints except `/api/autenticacion/iniciar-sesion` and `/api/autenticacion/registrar` require authentication. Always include the `Authorization: Bearer {token}` header.
+</Warning>
+
+## Common Issues
+
+<AccordionGroup>
+  <Accordion title="Database Connection Failed">
+    Ensure PostgreSQL is running and the database `gima_bd` exists:
+    
+    ```sql
+    CREATE DATABASE gima_bd;
+    ```
+    
+    Verify your `.env` credentials match your PostgreSQL setup.
+  </Accordion>
+
+  <Accordion title="403 Forbidden on Protected Routes">
+    This means your user doesn't have the required role. Check:
+    
+    1. Your token is valid and included in the Authorization header
+    2. Your user has the correct role assigned
+    3. The route middleware matches your role
+    
+    Example: `/api/admin/*` routes require the `admin` role.
+  </Accordion>
+
+  <Accordion title="Token Not Working">
+    Tokens are stored in the `personal_access_tokens` table. If you're having issues:
+    
+    1. Ensure Laravel Sanctum is properly installed
+    2. Check your token hasn't expired
+    3. Verify the `Authorization` header format: `Bearer {token}` (note the space)
+  </Accordion>
+</AccordionGroup>
+
+## Testing Your Setup
+
+Run the test suite to verify everything is working:
+
+```bash
+composer test
+```
+
+This runs PHPUnit tests to validate core functionality.
+
+---
+
+You're now ready to start building with GIMA! For production deployment, see the [Installation Guide](/installation) for security hardening and optimization tips.

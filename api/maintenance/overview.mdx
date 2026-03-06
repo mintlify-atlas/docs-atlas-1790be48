@@ -1,0 +1,261 @@
+---
+title: 'Maintenance API Overview'
+description: 'Manage maintenance activities and work orders in GIMA'
+icon: 'screwdriver-wrench'
+---
+
+## Introduction
+
+The Maintenance API manages all maintenance operations in GIMA, including preventive, corrective, and predictive maintenance activities. Each maintenance record tracks work performed on assets throughout their lifecycle.
+
+## Maintenance Model
+
+Maintenance records (mantenimientos) represent work orders and activities performed on assets. Each maintenance:
+
+- Is associated with a specific **activo** (asset)
+- Has a **supervisor** who oversees the work
+- Includes a **tecnico_principal** (lead technician) responsible for execution
+- Contains multiple **sesiones** (work sessions) tracking actual work performed
+- Can be linked to a **reporte** (failure report) for corrective maintenance
+- Tracks **tipo** (maintenance type), **estado** (status), and **costo_total** (total cost)
+
+### Maintenance Types
+
+<ResponseField name="preventivo" type="string">
+  Scheduled preventive maintenance to avoid failures
+</ResponseField>
+
+<ResponseField name="correctivo" type="string">
+  Corrective maintenance to fix reported failures
+</ResponseField>
+
+<ResponseField name="predictivo" type="string">
+  Predictive maintenance based on condition monitoring
+</ResponseField>
+
+### Maintenance States
+
+<ResponseField name="pendiente" type="string">
+  Maintenance is scheduled but not yet started
+</ResponseField>
+
+<ResponseField name="en_proceso" type="string">
+  Maintenance is currently in progress
+</ResponseField>
+
+<ResponseField name="completado" type="string">
+  Maintenance work has been completed
+</ResponseField>
+
+<ResponseField name="cancelado" type="string">
+  Maintenance was cancelled
+</ResponseField>
+
+## Maintenance Workflow
+
+### 1. Preventive Maintenance
+
+```mermaid
+graph LR
+    A[Schedule] --> B[Pendiente]
+    B --> C[Assign Technician]
+    C --> D[En Proceso]
+    D --> E[Work Sessions]
+    E --> F[Completado]
+    F --> G[Validation]
+```
+
+### 2. Corrective Maintenance
+
+```mermaid
+graph LR
+    A[Failure Report] --> B[Create Maintenance]
+    B --> C[Assign Team]
+    C --> D[En Proceso]
+    D --> E[Work Sessions]
+    E --> F[Completado]
+    F --> G[Validation]
+    G --> H[Close Report]
+```
+
+## Authentication & Authorization
+
+All maintenance endpoints require authentication:
+
+```bash
+Authorization: Bearer {token}
+```
+
+### Role Requirements
+
+- **View maintenance**: `tecnico`, `supervisor`, `admin`
+- **Create maintenance**: `supervisor`, `admin`
+- **Assign technicians**: `supervisor`, `admin`
+- **Update work sessions**: `tecnico`, `supervisor`, `admin`
+- **Validate completion**: `supervisor`, `admin`
+- **Cancel maintenance**: `supervisor`, `admin`
+
+<Info>
+  Technicians can only view and update maintenance assigned to them
+</Info>
+
+## Maintenance Structure
+
+### Complete Maintenance Record
+
+```json
+{
+  "id": 1,
+  "activo_id": 5,
+  "supervisor_id": 2,
+  "tecnico_principal_id": 3,
+  "tipo": "correctivo",
+  "reporte_id": 10,
+  "fecha_apertura": "2026-03-06T08:00:00Z",
+  "fecha_cierre": "2026-03-07T17:00:00Z",
+  "estado": "completado",
+  "descripcion": "Reparación de falla en sistema de enfriamiento",
+  "validado": true,
+  "costo_total": 2500.00,
+  "activo": {
+    "id": 5,
+    "articulo": {
+      "marca": "Dell",
+      "modelo": "PowerEdge R740"
+    },
+    "ubicacion": {
+      "edificio": "Data Center",
+      "piso": "1",
+      "salon": "Server Room A"
+    }
+  },
+  "supervisor": {
+    "id": 2,
+    "name": "Carlos Supervisor",
+    "email": "carlos@gima.example"
+  },
+  "tecnico_principal": {
+    "id": 3,
+    "name": "Ana Técnico",
+    "email": "ana@gima.example"
+  },
+  "sesiones": [
+    {
+      "id": 1,
+      "tecnico_id": 3,
+      "fecha": "2026-03-06T09:00:00Z",
+      "horas_trabajadas": 4.5,
+      "descripcion_trabajo": "Diagnóstico inicial y desmontaje",
+      "observaciones": "Sistema de ventilación obstruido",
+      "costo_total": 1200.00
+    },
+    {
+      "id": 2,
+      "tecnico_id": 3,
+      "fecha": "2026-03-07T10:00:00Z",
+      "horas_trabajadas": 3.0,
+      "descripcion_trabajo": "Limpieza y reinstalación",
+      "observaciones": "Sistema funcionando correctamente",
+      "costo_total": 1300.00
+    }
+  ],
+  "reporte": {
+    "id": 10,
+    "descripcion": "Equipo presenta sobrecalentamiento",
+    "prioridad": "alta"
+  }
+}
+```
+
+## Key Concepts
+
+### Work Sessions
+
+Maintenance work is tracked through sessions (sesiones_mantenimiento):
+
+- Each session records actual work performed by a technician
+- Tracks hours worked, costs, and detailed observations
+- Multiple technicians can contribute to the same maintenance
+- Total maintenance cost is the sum of all session costs
+
+### Validation Process
+
+<Steps>
+  <Step title="Completion">
+    Technician marks work as complete with estado="completado"
+  </Step>
+  <Step title="Review">
+    Supervisor reviews work sessions and quality
+  </Step>
+  <Step title="Validation">
+    Supervisor sets validado=true if work meets standards
+  </Step>
+  <Step title="Closure">
+    System updates fecha_cierre and linked reports
+  </Step>
+</Steps>
+
+### Cost Tracking
+
+Costs are accumulated at two levels:
+
+1. **Session Level**: Each work session has its own `costo_total`
+2. **Maintenance Level**: Total cost aggregates all session costs
+
+## Common Patterns
+
+### Creating Corrective Maintenance from Report
+
+```json
+{
+  "activo_id": 5,
+  "supervisor_id": 2,
+  "tecnico_principal_id": 3,
+  "tipo": "correctivo",
+  "reporte_id": 10,
+  "fecha_apertura": "2026-03-06T08:00:00Z",
+  "fecha_cierre": "2026-03-08T18:00:00Z",
+  "descripcion": "Repair based on failure report #10"
+}
+```
+
+### Creating Preventive Maintenance
+
+```json
+{
+  "activo_id": 5,
+  "supervisor_id": 2,
+  "tecnico_principal_id": 3,
+  "tipo": "preventivo",
+  "reporte_id": null,
+  "fecha_apertura": "2026-03-15T08:00:00Z",
+  "fecha_cierre": "2026-03-15T17:00:00Z",
+  "descripcion": "Quarterly preventive maintenance"
+}
+```
+
+<Note>
+  Preventive maintenance does not require a reporte_id (it's nullable)
+</Note>
+
+## Base URL
+
+All maintenance endpoints use the technical zone prefix:
+
+```
+/api/tecnica/
+```
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Maintenance Sessions" icon="clock" href="/api/maintenance/sessions">
+    Track work sessions and technician time
+  </Card>
+  <Card title="Assets API" icon="boxes-stacked" href="/api/assets/overview">
+    Manage the assets being maintained
+  </Card>
+  <Card title="Reports API" icon="triangle-exclamation" href="/api/reports/overview">
+    Handle failure reports that trigger maintenance
+  </Card>
+</CardGroup>

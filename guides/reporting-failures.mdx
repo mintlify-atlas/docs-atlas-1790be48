@@ -1,0 +1,646 @@
+---
+title: Reporting Failures
+description: Learn how to report asset failures and create work orders in GIMA
+---
+
+## Overview
+
+GIMA's failure reporting system allows users to quickly document asset problems, prioritize issues, and automatically create corrective maintenance work orders.
+
+## Failure Report Model
+
+### Reporte Structure
+
+Failure reports capture critical information about asset problems:
+
+```php
+class Reporte extends Model
+{
+    protected $table = 'reportes';
+    
+    protected $fillable = [
+        'usuario_id',    // User who reported the issue
+        'activo_id',     // Affected asset
+        'descripcion',   // Problem description
+        'prioridad',     // Priority level (enum)
+        'estado',        // Report status (enum)
+    ];
+    
+    protected $casts = [
+        'prioridad' => 'string',
+        'estado' => 'string',
+    ];
+}
+```
+
+## Report States
+
+Failure reports progress through several states:
+
+<CodeGroup>
+
+```plaintext Abierto
+Estado: abierto
+Description: Report has been submitted but not yet reviewed
+Label: Abierto
+
+Next actions:
+- Supervisor reviews report
+- Assign priority
+- Assign to technician
+```
+
+```plaintext Asignado
+Estado: asignado
+Description: Report has been assigned to a technician
+Label: Asignado
+
+Next actions:
+- Technician reviews assignment
+- Schedule repair work
+- Gather necessary parts
+```
+
+```plaintext En Proceso
+Estado: en_progreso
+Description: Technician is actively working on the issue
+Label: En Proceso
+
+Next actions:
+- Perform diagnostic work
+- Execute repairs
+- Test solution
+```
+
+```plaintext Resuelto
+Estado: resuelto
+Description: Issue has been fixed but not yet verified
+Label: Resuelto
+
+Next actions:
+- Supervisor verifies fix
+- Test asset operation
+- Close report or escalate
+```
+
+```plaintext Cerrado
+Estado: cerrado
+Description: Issue confirmed resolved and report closed
+Label: Cerrado
+
+Next actions:
+- Archive report
+- Update asset history
+- Analyze for patterns
+```
+
+</CodeGroup>
+
+## Priority Levels
+
+Assign appropriate priority to ensure critical issues receive immediate attention:
+
+<CodeGroup>
+
+```plaintext Alta
+Prioridad: alta
+Label: Alta
+
+Use for:
+- Safety hazards
+- Complete asset failure
+- Production-stopping issues
+- Emergency situations
+
+Response time: Immediate (within 1 hour)
+```
+
+```plaintext Media
+Prioridad: media
+Label: Media
+
+Use for:
+- Degraded performance
+- Non-critical failures
+- Scheduled downtime acceptable
+- Workarounds available
+
+Response time: Same day (within 8 hours)
+```
+
+```plaintext Baja
+Prioridad: baja
+Label: Baja
+
+Use for:
+- Cosmetic issues
+- Minor inconveniences
+- Non-urgent improvements
+- Deferred maintenance
+
+Response time: Within 3-5 business days
+```
+
+</CodeGroup>
+
+## Creating Failure Reports
+
+<Steps>
+  <Step title="Identify the asset">
+    Locate the failing asset and obtain its `activo_id`.
+  </Step>
+  
+  <Step title="Document the problem">
+    Write a clear, detailed description of the failure symptoms and circumstances.
+  </Step>
+  
+  <Step title="Assign priority">
+    Evaluate the impact and urgency to set appropriate priority level.
+  </Step>
+  
+  <Step title="Submit the report">
+    Create the report with initial estado of "abierto".
+  </Step>
+  
+  <Step title="Notify supervisors">
+    System should automatically notify supervisors of new high-priority reports.
+  </Step>
+</Steps>
+
+## API Example: Create Failure Report
+
+<Note>
+  Any authenticated user can create failure reports. This enables rapid response to asset problems discovered by any team member.
+</Note>
+
+### Endpoint
+
+```
+POST /api/reportes
+```
+
+### Request Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from authentication
+</ParamField>
+
+<ParamField header="Content-Type" type="string" required>
+  application/json
+</ParamField>
+
+### Request Body
+
+<ParamField body="activo_id" type="integer" required>
+  ID of the affected asset
+</ParamField>
+
+<ParamField body="descripcion" type="text" required>
+  Detailed description of the failure or problem
+</ParamField>
+
+<ParamField body="prioridad" type="string" required>
+  Priority level: "alta", "media", or "baja"
+</ParamField>
+
+### Example Requests
+
+<CodeGroup>
+
+```bash High Priority Report
+curl -X POST http://127.0.0.1:8000/api/reportes \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "activo_id": 12,
+    "descripcion": "El aire acondicionado central no enciende. Se escucha un zumbido cuando se activa pero el compresor no arranca. Sala de servidores alcanzando temperatura crítica.",
+    "prioridad": "alta"
+  }'
+```
+
+```bash Medium Priority Report
+curl -X POST http://127.0.0.1:8000/api/reportes \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "activo_id": 8,
+    "descripcion": "Bomba de agua presenta vibración excesiva y ruido anormal. Funcionando pero con rendimiento reducido aproximadamente 30%.",
+    "prioridad": "media"
+  }'
+```
+
+```bash Low Priority Report
+curl -X POST http://127.0.0.1:8000/api/reportes \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "activo_id": 15,
+    "descripcion": "Pintura en el gabinete de control eléctrico presenta desgaste. No afecta funcionalidad pero requiere retoque cosmético.",
+    "prioridad": "baja"
+  }'
+```
+
+```javascript JavaScript Example
+const token = localStorage.getItem('gima_token');
+
+const reportFailure = async (activoId, descripcion, prioridad) => {
+  const response = await fetch('http://127.0.0.1:8000/api/reportes', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    },
+    body: JSON.stringify({
+      activo_id: activoId,
+      descripcion: descripcion,
+      prioridad: prioridad
+    })
+  });
+  
+  return await response.json();
+};
+
+// Usage
+const report = await reportFailure(
+  12,
+  'Motor presenta sobrecalentamiento después de 2 horas de operación continua',
+  'alta'
+);
+```
+
+```python Python Example
+import requests
+
+def report_failure(token, activo_id, descripcion, prioridad):
+    response = requests.post(
+        'http://127.0.0.1:8000/api/reportes',
+        headers={
+            'Authorization': f'Bearer {token}',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
+        json={
+            'activo_id': activo_id,
+            'descripcion': descripcion,
+            'prioridad': prioridad
+        }
+    )
+    return response.json()
+
+# Usage
+report = report_failure(
+    token='your_token_here',
+    activo_id=12,
+    descripcion='Fuga de refrigerante en unidad HVAC',
+    prioridad='alta'
+)
+```
+
+</CodeGroup>
+
+### Response
+
+```json 201 Created
+{
+  "estado": "exito",
+  "mensaje": "Reporte creado correctamente",
+  "data": {
+    "id": 47,
+    "usuario_id": 5,
+    "activo_id": 12,
+    "descripcion": "El aire acondicionado central no enciende...",
+    "prioridad": "alta",
+    "estado": "abierto",
+    "created_at": "2024-03-06T10:30:00.000000Z",
+    "updated_at": "2024-03-06T10:30:00.000000Z"
+  }
+}
+```
+
+## Report Relationships
+
+### User Relationship
+
+Access information about who reported the issue:
+
+```php
+$reporte = Reporte::find($id);
+$usuario = $reporte->usuario;
+
+echo "Reported by: {$usuario->name}";
+echo "Contact: {$usuario->email}";
+```
+
+### Asset Relationship
+
+Get details about the affected asset:
+
+```php
+$reporte = Reporte::find($id);
+$activo = $reporte->activo;
+
+echo "Asset: {$activo->articulo->marca} {$activo->articulo->modelo}";
+echo "Location: {$activo->ubicacion->edificio}, {$activo->ubicacion->salon}";
+echo "Current status: {$activo->estado->label()}";
+```
+
+### Maintenance Work Orders
+
+A report can spawn one or more maintenance work orders:
+
+```php
+$reporte = Reporte::find($id);
+$mantenimientos = $reporte->mantenimientos;
+
+foreach ($mantenimientos as $mantenimiento) {
+    echo "Work Order #{$mantenimiento->id}";
+    echo "Type: {$mantenimiento->tipo}";
+    echo "Status: {$mantenimiento->estado}";
+}
+```
+
+## Querying Reports
+
+<CodeGroup>
+
+```php Get Open Reports
+// Get all open reports
+$abiertos = Reporte::where('estado', 'abierto')
+    ->orderBy('prioridad', 'desc')
+    ->orderBy('created_at', 'asc')
+    ->with(['activo.articulo', 'usuario'])
+    ->get();
+
+// Get high-priority open reports
+$urgentes = Reporte::where('estado', 'abierto')
+    ->where('prioridad', 'alta')
+    ->get();
+```
+
+```php Get Reports by Asset
+// Get all reports for specific asset
+$activo = Activo::find($activo_id);
+$reportes = $activo->reportes()
+    ->orderBy('created_at', 'desc')
+    ->get();
+
+// Get open reports only
+$reportesAbiertos = $activo->reportes()
+    ->whereIn('estado', ['abierto', 'asignado', 'en_progreso'])
+    ->get();
+```
+
+```php Get Reports by User
+// Get reports created by specific user
+$usuario = User::find($user_id);
+$misReportes = $usuario->reportes()
+    ->orderBy('created_at', 'desc')
+    ->get();
+```
+
+```php Get Reports by Priority
+// Get high priority reports
+$altaPrioridad = Reporte::where('prioridad', 'alta')
+    ->whereIn('estado', ['abierto', 'asignado'])
+    ->with(['activo', 'usuario'])
+    ->get();
+
+// Count reports by priority
+$counts = [
+    'alta' => Reporte::where('prioridad', 'alta')->count(),
+    'media' => Reporte::where('prioridad', 'media')->count(),
+    'baja' => Reporte::where('prioridad', 'baja')->count(),
+];
+```
+
+</CodeGroup>
+
+## Updating Report Status
+
+### Assign to Technician
+
+When a supervisor assigns the report:
+
+```json Update to Asignado
+{
+  "estado": "asignado"
+}
+```
+
+This typically happens when creating a Mantenimiento work order:
+
+```php
+// Create maintenance work order from report
+$reporte = Reporte::find($reporte_id);
+
+$mantenimiento = Mantenimiento::create([
+    'activo_id' => $reporte->activo_id,
+    'reporte_id' => $reporte->id,
+    'supervisor_id' => $supervisor_id,
+    'tecnico_principal_id' => $tecnico_id,
+    'tipo' => 'correctivo',
+    'fecha_apertura' => now(),
+    'estado' => 'abierto',
+    'descripcion' => $reporte->descripcion,
+]);
+
+// Update report status
+$reporte->estado = 'asignado';
+$reporte->save();
+
+// Update asset status
+$reporte->activo->estado = EstadoActivo::MANTENIMiENTO;
+$reporte->activo->save();
+```
+
+### Mark as In Progress
+
+When technician starts work:
+
+```json Update to En Progreso
+{
+  "estado": "en_progreso"
+}
+```
+
+### Mark as Resolved
+
+When technician completes repair:
+
+```json Update to Resuelto
+{
+  "estado": "resuelto"
+}
+```
+
+### Close Report
+
+When supervisor verifies the fix:
+
+```json Update to Cerrado
+{
+  "estado": "cerrado"
+}
+```
+
+<Warning>
+  Only supervisors or admins should be able to close reports. Implement proper authorization checks to prevent premature closure.
+</Warning>
+
+## Report Workflow
+
+### Complete Failure-to-Fix Workflow
+
+<Steps>
+  <Step title="User reports failure">
+    Any user discovers an asset problem and creates a Reporte with appropriate priority.
+  </Step>
+  
+  <Step title="Supervisor reviews">
+    Supervisor reviews new reports (especially high-priority) and validates priority level.
+  </Step>
+  
+  <Step title="Create work order">
+    Supervisor creates Mantenimiento work order, assigns technician, and updates report to "asignado".
+  </Step>
+  
+  <Step title="Technician accepts">
+    Assigned technician reviews work order and updates report to "en_progreso" when starting work.
+  </Step>
+  
+  <Step title="Perform repair">
+    Technician diagnoses issue, orders parts if needed, performs repair, and documents work in SesionesMantenimiento.
+  </Step>
+  
+  <Step title="Mark resolved">
+    Technician completes work and updates report to "resuelto".
+  </Step>
+  
+  <Step title="Supervisor verifies">
+    Supervisor inspects completed work and updates report to "cerrado" if satisfactory.
+  </Step>
+  
+  <Step title="Asset returned to service">
+    Asset estado is updated to "operativo" and returned to normal operation.
+  </Step>
+</Steps>
+
+## Writing Effective Failure Reports
+
+<Note>
+  Quality failure reports lead to faster diagnosis and repair. Include specific details that help technicians understand and resolve issues quickly.
+</Note>
+
+### Good Report Checklist
+
+- Specific symptoms observed
+- When the problem started
+- Frequency (constant, intermittent, only under certain conditions)
+- Any error messages or codes displayed
+- Environmental conditions (temperature, humidity, load)
+- What was happening when failure occurred
+- Any unusual sounds, smells, or visual indicators
+- Previous similar incidents
+
+### Examples
+
+<CodeGroup>
+
+```plaintext Poor Description
+"No funciona el aire"
+
+Problems:
+- Too vague
+- No details about symptoms
+- No context
+```
+
+```plaintext Good Description
+"El compresor del aire acondicionado no arranca. El ventilador funciona normalmente y el termostato muestra la demanda de enfriamiento. Se escucha un clic cuando el compresor intenta arrancar pero no hay sonido del motor. El problema comenzó esta mañana después del mantenimiento de rutina de ayer. Temperatura ambiente en sala de servidores subiendo gradualmente."
+
+Strengths:
+- Specific symptoms
+- What works and what doesn't
+- Timeline
+- Relevant context
+- Impact on operations
+```
+
+</CodeGroup>
+
+## Report Analytics
+
+### Common Queries for Analysis
+
+<CodeGroup>
+
+```php Response Time Analysis
+// Calculate average response time by priority
+$avgResponseTime = Reporte::selectRaw('
+    prioridad,
+    AVG(TIMESTAMPDIFF(HOUR, created_at, updated_at)) as avg_hours
+')
+->where('estado', '!=', 'abierto')
+->groupBy('prioridad')
+->get();
+```
+
+```php Failure Patterns by Asset
+// Find assets with most failures
+$problematicAssets = Reporte::selectRaw('
+    activo_id,
+    COUNT(*) as report_count
+')
+->groupBy('activo_id')
+->orderByDesc('report_count')
+->with('activo.articulo')
+->limit(10)
+->get();
+```
+
+```php Reports by Time Period
+// Get report statistics for last 30 days
+$stats = [
+    'total' => Reporte::where('created_at', '>=', now()->subDays(30))->count(),
+    'alta' => Reporte::where('created_at', '>=', now()->subDays(30))
+        ->where('prioridad', 'alta')->count(),
+    'media' => Reporte::where('created_at', '>=', now()->subDays(30))
+        ->where('prioridad', 'media')->count(),
+    'baja' => Reporte::where('created_at', '>=', now()->subDays(30))
+        ->where('prioridad', 'baja')->count(),
+];
+```
+
+</CodeGroup>
+
+## Best Practices
+
+<Steps>
+  <Step title="Report immediately">
+    Encourage users to report problems as soon as they're discovered. Early detection prevents minor issues from becoming major failures.
+  </Step>
+  
+  <Step title="Be specific and detailed">
+    Provide thorough descriptions with symptoms, context, and impact. Detailed reports enable faster diagnosis.
+  </Step>
+  
+  <Step title="Set appropriate priority">
+    Use priority levels consistently across the organization. Don't mark everything as high priority.
+  </Step>
+  
+  <Step title="Include photos when helpful">
+    Implement photo upload capability for reports. Visual documentation can be invaluable for diagnosis.
+  </Step>
+  
+  <Step title="Follow up on reports">
+    Implement notifications to keep report creators informed of progress and resolution.
+  </Step>
+  
+  <Step title="Analyze patterns">
+    Regularly review failure reports to identify recurring problems and opportunities for preventive maintenance.
+  </Step>
+</Steps>

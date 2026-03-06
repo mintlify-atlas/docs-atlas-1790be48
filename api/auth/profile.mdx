@@ -1,0 +1,161 @@
+---
+title: 'Obtener Perfil'
+api: 'GET /api/autenticacion/perfil'
+description: 'Obtiene la información del usuario autenticado'
+---
+
+## Endpoint
+
+```
+GET /api/autenticacion/perfil
+```
+
+Este endpoint permite obtener la información completa del usuario actualmente autenticado, incluyendo sus roles asignados. Es una ruta protegida que requiere un token de autenticación válido.
+
+## Authentication
+
+<ParamField header="Authorization" type="string" required>
+  Token de autenticación Bearer obtenido del endpoint de inicio de sesión.
+  
+  **Formato**: `Bearer {token}`
+  
+  **Ejemplo**: `Bearer 1|a8K9mN3vR7xY2qW5eT4pL6jH8dF1sA0cX9bV7nM3`
+</ParamField>
+
+## Response
+
+<ResponseField name="estado" type="string">
+  Estado de la operación. Valor: `"exito"`
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Objeto completo del usuario autenticado con todos sus atributos
+  
+  <ResponseField name="id" type="integer">
+    ID único del usuario
+  </ResponseField>
+  
+  <ResponseField name="name" type="string">
+    Nombre completo del usuario
+  </ResponseField>
+  
+  <ResponseField name="email" type="string">
+    Dirección de correo electrónico del usuario
+  </ResponseField>
+  
+  <ResponseField name="email_verified_at" type="string|null">
+    Fecha y hora de verificación del correo electrónico (formato ISO 8601)
+  </ResponseField>
+  
+  <ResponseField name="created_at" type="string">
+    Fecha y hora de creación del usuario (formato ISO 8601)
+  </ResponseField>
+  
+  <ResponseField name="updated_at" type="string">
+    Fecha y hora de última actualización del usuario (formato ISO 8601)
+  </ResponseField>
+</ResponseField>
+
+<ResponseField name="roles_asignados" type="array">
+  Lista de roles asignados al usuario (ej: `["admin"]`, `["tecnico", "supervisor"]`, `["reporter"]`)
+</ResponseField>
+
+## Status Codes
+
+<ResponseField name="200" type="Success">
+  Perfil obtenido exitosamente. Se devuelve la información completa del usuario autenticado.
+</ResponseField>
+
+<ResponseField name="401" type="Unauthorized">
+  Token de autenticación inválido, expirado o no proporcionado.
+</ResponseField>
+
+## Examples
+
+### Successful Request
+
+```bash cURL
+curl -X GET http://127.0.0.1:8000/api/autenticacion/perfil \
+  -H "Authorization: Bearer 1|a8K9mN3vR7xY2qW5eT4pL6jH8dF1sA0cX9bV7nM3" \
+  -H "Accept: application/json"
+```
+
+**Response (200 OK)**
+
+```json
+{
+  "estado": "exito",
+  "data": {
+    "id": 1,
+    "name": "Admin User",
+    "email": "admin@test.com",
+    "email_verified_at": null,
+    "created_at": "2026-03-01T10:30:00.000000Z",
+    "updated_at": "2026-03-01T10:30:00.000000Z"
+  },
+  "roles_asignados": ["admin"]
+}
+```
+
+### Unauthorized - Missing Token
+
+```bash cURL
+curl -X GET http://127.0.0.1:8000/api/autenticacion/perfil \
+  -H "Accept: application/json"
+```
+
+**Response (401 Unauthorized)**
+
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+### Unauthorized - Invalid Token
+
+```bash cURL
+curl -X GET http://127.0.0.1:8000/api/autenticacion/perfil \
+  -H "Authorization: Bearer invalid-token-123" \
+  -H "Accept: application/json"
+```
+
+**Response (401 Unauthorized)**
+
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+### Example with Technician Role
+
+```bash cURL
+curl -X GET http://127.0.0.1:8000/api/autenticacion/perfil \
+  -H "Authorization: Bearer 2|xY9wK3mL7vN2qR5tE4pW6jA8dS1fH0cZ9bG7nV3" \
+  -H "Accept: application/json"
+```
+
+**Response (200 OK)**
+
+```json
+{
+  "estado": "exito",
+  "data": {
+    "id": 2,
+    "name": "Técnico User",
+    "email": "tecnico@test.com",
+    "email_verified_at": null,
+    "created_at": "2026-03-02T14:20:00.000000Z",
+    "updated_at": "2026-03-02T14:20:00.000000Z"
+  },
+  "roles_asignados": ["tecnico"]
+}
+```
+
+## Notes
+
+- Este endpoint requiere el middleware `auth:sanctum` para validar el token de autenticación.
+- El token debe ser enviado en el header `Authorization` con el formato `Bearer {token}`.
+- La información del usuario se obtiene directamente del token de autenticación, por lo que siempre devuelve el perfil del usuario que realizó la solicitud.
+- Los roles asignados se obtienen mediante el método `getRoleNames()` del modelo User, que utiliza el paquete Spatie Laravel Permission.

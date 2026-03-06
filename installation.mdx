@@ -1,0 +1,785 @@
+---
+title: Installation
+description: Complete installation guide for GIMA in production environments
+---
+
+# Installation Guide
+
+This guide covers installing GIMA for production environments with security best practices, performance optimization, and deployment considerations.
+
+## System Requirements
+
+Before installing GIMA, ensure your server meets these requirements:
+
+### Required Software
+
+<CardGroup cols={2}>
+  <Card title="PHP" icon="php">
+    **Version**: 8.2 or higher
+    
+    **Required Extensions**:
+    - OpenSSL
+    - PDO
+    - Mbstring
+    - Tokenizer
+    - XML
+    - Ctype
+    - JSON
+    - BCMath
+  </Card>
+  
+  <Card title="PostgreSQL" icon="database">
+    **Version**: 12 or higher
+    
+    **Configuration**:
+    - UTF-8 encoding
+    - At least 1GB allocated memory
+    - Connection pooling recommended
+  </Card>
+  
+  <Card title="Composer" icon="box">
+    **Version**: 2.0 or higher
+    
+    PHP dependency manager required for installing Laravel packages.
+  </Card>
+  
+  <Card title="Node.js & npm" icon="node-js">
+    **Version**: 18 or higher
+    
+    Required for compiling frontend assets with Vite.
+  </Card>
+</CardGroup>
+
+### Optional But Recommended
+
+- **Web Server**: Nginx or Apache with mod_rewrite
+- **Process Manager**: Supervisor for queue workers
+- **Caching**: Redis for cache and session storage
+- **SSL Certificate**: For HTTPS in production
+
+## Installation Steps
+
+<Steps>
+  <Step title="Prepare the Environment">
+    Create a dedicated user and directory for the application:
+    
+    ```bash
+    # Create application user (optional but recommended)
+    sudo useradd -m -s /bin/bash gima
+    sudo su - gima
+    
+    # Create application directory
+    mkdir -p /var/www/gima
+    cd /var/www/gima
+    ```
+  </Step>
+
+  <Step title="Clone or Download GIMA">
+    Get the GIMA source code:
+    
+    <CodeGroup>
+    ```bash Git Clone
+    git clone <repository-url> .
+    ```
+    
+    ```bash Download Release
+    wget <release-url>
+    tar -xzf gima-latest.tar.gz
+    cd gima
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Install PHP Dependencies">
+    Install Laravel and all required packages:
+    
+    ```bash
+    composer install --optimize-autoloader --no-dev
+    ```
+    
+    <Note>
+      The `--no-dev` flag excludes development dependencies for production. For development environments, use `composer install` without this flag.
+    </Note>
+    
+    **Key dependencies installed:**
+    - Laravel Framework 12.0
+    - Laravel Sanctum 4.0 (API authentication)
+    - Spatie Laravel Permission 6.23 (role management)
+    - Laravel Tinker 2.10.1 (REPL)
+  </Step>
+
+  <Step title="Configure Environment Variables">
+    Copy the example environment file and configure it:
+    
+    ```bash
+    cp .env.example .env
+    nano .env  # or use your preferred editor
+    ```
+    
+    ### Essential Configuration
+    
+    <Tabs>
+      <Tab title="Application Settings">
+        ```bash .env
+        APP_NAME=GIMA
+        APP_ENV=production
+        APP_KEY=  # Will be generated in next step
+        APP_DEBUG=false
+        APP_URL=https://your-domain.com
+        
+        APP_LOCALE=en
+        APP_FALLBACK_LOCALE=en
+        APP_FAKER_LOCALE=en_US
+        ```
+        
+        <Warning>
+          Set `APP_DEBUG=false` in production to prevent sensitive information disclosure.
+        </Warning>
+      </Tab>
+      
+      <Tab title="Database Configuration">
+        ```bash .env
+        # PostgreSQL Connection
+        DB_CONNECTION=pgsql
+        DB_HOST=127.0.0.1
+        DB_PORT=5432
+        DB_DATABASE=gima_bd
+        DB_USERNAME=gima_user
+        DB_PASSWORD=your_secure_password_here
+        ```
+        
+        <Tip>
+          For production, create a dedicated PostgreSQL user with limited privileges:
+          
+          ```sql
+          CREATE USER gima_user WITH PASSWORD 'your_secure_password';
+          CREATE DATABASE gima_bd OWNER gima_user;
+          GRANT ALL PRIVILEGES ON DATABASE gima_bd TO gima_user;
+          ```
+        </Tip>
+      </Tab>
+      
+      <Tab title="Session & Cache">
+        ```bash .env
+        # Session Configuration
+        SESSION_DRIVER=database
+        SESSION_LIFETIME=120
+        SESSION_ENCRYPT=false
+        
+        # Cache Configuration
+        CACHE_STORE=database
+        
+        # Queue Configuration
+        QUEUE_CONNECTION=database
+        ```
+        
+        <Note>
+          GIMA uses database for sessions and cache by default. For better performance, consider using Redis:
+          
+          ```bash
+          SESSION_DRIVER=redis
+          CACHE_STORE=redis
+          QUEUE_CONNECTION=redis
+          ```
+        </Note>
+      </Tab>
+      
+      <Tab title="Logging & Mail">
+        ```bash .env
+        # Logging
+        LOG_CHANNEL=stack
+        LOG_STACK=single
+        LOG_LEVEL=info
+        
+        # Mail Configuration (for notifications)
+        MAIL_MAILER=smtp
+        MAIL_HOST=smtp.your-provider.com
+        MAIL_PORT=587
+        MAIL_USERNAME=your_email@domain.com
+        MAIL_PASSWORD=your_email_password
+        MAIL_ENCRYPTION=tls
+        MAIL_FROM_ADDRESS="noreply@your-domain.com"
+        MAIL_FROM_NAME="${APP_NAME}"
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Generate Application Key">
+    Generate a unique encryption key for your application:
+    
+    ```bash
+    php artisan key:generate
+    ```
+    
+    This creates a secure random key and adds it to your `.env` file.
+    
+    <Warning>
+      Never share your `APP_KEY`. If compromised, regenerate it and re-encrypt all encrypted data.
+    </Warning>
+  </Step>
+
+  <Step title="Set File Permissions">
+    Ensure Laravel can write to storage and cache directories:
+    
+    ```bash
+    chmod -R 775 storage bootstrap/cache
+    chown -R www-data:www-data storage bootstrap/cache
+    ```
+    
+    Adjust `www-data` to match your web server user (may be `nginx`, `apache`, etc.).
+  </Step>
+
+  <Step title="Create Database Tables">
+    Run migrations to create all database tables:
+    
+    ```bash
+    php artisan migrate --force
+    ```
+    
+    This creates tables for:
+    - User authentication and roles
+    - Asset management (activos, articulos, ubicaciones)
+    - Maintenance operations (mantenimientos, calendario_mantenimientos)
+    - Inventory (repuestos, proveedores)
+    - Reports and audits
+    - Session and cache storage
+    - Job queue
+    
+    <Note>
+      The `--force` flag is required in production environments. It bypasses the confirmation prompt.
+    </Note>
+  </Step>
+
+  <Step title="Seed Roles and Permissions">
+    Initialize the role-based access control system:
+    
+    ```bash
+    php artisan db:seed --class=RolesSeeder
+    ```
+    
+    This creates:
+    
+    **Four User Roles:**
+    - `admin` - Full system access
+    - `supervisor` - Asset and maintenance management
+    - `tecnico` - Field operations
+    - `reporter` - Basic reporting
+    
+    **Granular Permissions:**
+    - `gestionar usuarios` - User management (admin)
+    - `gestion maestra` - Master data CRUD (admin)
+    - `gestionar activos` - Asset management (supervisor)
+    - `gestionar mantenimientos` - Maintenance scheduling (supervisor)
+    - `gestionar reportes` - Report assignment (supervisor)
+    - `ver mis tareas` - View assigned tasks (technician)
+    - `registrar actividad tecnica` - Log maintenance work (technician)
+    - `registrar repuestos usados` - Record parts usage (technician)
+    - `crear reporte fallas` - Submit failure reports (all)
+    - `ver mis reportes` - View own reports (all)
+    - `ver catalogo activos` - View asset catalog (all)
+    
+    **Test Users Created:**
+    
+    | Role | Name | Email | Password |
+    |------|------|-------|----------|
+    | Admin | Admin User | admin@test.com | 12345678 |
+    | Supervisor | Roberto Supervisor | supervisor@test.com | 12345678 |
+    | Technician | Juan Técnico | tecnico@test.com | 12345678 |
+    | Reporter | Ana Reportes | reporter@test.com | 12345678 |
+    
+    <Warning>
+      **Production Security**: Delete or change passwords for test users immediately:
+      
+      ```bash
+      php artisan tinker
+      >>> User::where('email', 'admin@test.com')->delete();
+      ```
+      
+      Create your actual admin user with a strong password.
+    </Warning>
+  </Step>
+
+  <Step title="Compile Frontend Assets">
+    Install Node.js dependencies and build assets:
+    
+    ```bash
+    npm install
+    npm run build
+    ```
+    
+    This compiles all frontend assets using Vite for optimal performance.
+  </Step>
+
+  <Step title="Optimize for Production">
+    Run Laravel optimization commands:
+    
+    ```bash
+    # Cache configuration
+    php artisan config:cache
+    
+    # Cache routes
+    php artisan route:cache
+    
+    # Cache views
+    php artisan view:cache
+    
+    # Optimize autoloader
+    composer dump-autoload --optimize
+    ```
+    
+    <Tip>
+      After any configuration changes in production, remember to clear and rebuild caches:
+      
+      ```bash
+      php artisan cache:clear
+      php artisan config:clear
+      php artisan route:clear
+      php artisan view:clear
+      ```
+      
+      Then re-run the cache commands above.
+    </Tip>
+  </Step>
+</Steps>
+
+## Web Server Configuration
+
+### Nginx Configuration
+
+Create a new Nginx server block:
+
+```nginx /etc/nginx/sites-available/gima
+server {
+    listen 80;
+    listen [::]:80;
+    server_name your-domain.com;
+    root /var/www/gima/public;
+
+    add_header X-Frame-Options "SAMEORIGIN";
+    add_header X-Content-Type-Options "nosniff";
+
+    index index.php;
+
+    charset utf-8;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    error_page 404 /index.php;
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/var/run/php/php8.2-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}
+```
+
+Enable the site and reload Nginx:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/gima /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+### Apache Configuration
+
+Create a virtual host:
+
+```apache /etc/apache2/sites-available/gima.conf
+<VirtualHost *:80>
+    ServerName your-domain.com
+    DocumentRoot /var/www/gima/public
+
+    <Directory /var/www/gima/public>
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog ${APACHE_LOG_DIR}/gima-error.log
+    CustomLog ${APACHE_LOG_DIR}/gima-access.log combined
+</VirtualHost>
+```
+
+Enable required modules and the site:
+
+```bash
+sudo a2enmod rewrite
+sudo a2ensite gima
+sudo systemctl reload apache2
+```
+
+## Queue Worker Setup
+
+GIMA uses Laravel queues for background jobs. Set up a queue worker with Supervisor:
+
+<Steps>
+  <Step title="Install Supervisor">
+    ```bash
+    sudo apt-get install supervisor
+    ```
+  </Step>
+  
+  <Step title="Create Supervisor Configuration">
+    ```ini /etc/supervisor/conf.d/gima-worker.conf
+    [program:gima-worker]
+    process_name=%(program_name)s_%(process_num)02d
+    command=php /var/www/gima/artisan queue:work database --sleep=3 --tries=3 --max-time=3600
+    autostart=true
+    autorestart=true
+    stopasgroup=true
+    killasgroup=true
+    user=www-data
+    numprocs=2
+    redirect_stderr=true
+    stdout_logfile=/var/www/gima/storage/logs/worker.log
+    stopwaitsecs=3600
+    ```
+  </Step>
+  
+  <Step title="Start Queue Worker">
+    ```bash
+    sudo supervisorctl reread
+    sudo supervisorctl update
+    sudo supervisorctl start gima-worker:*
+    ```
+  </Step>
+</Steps>
+
+## Scheduled Tasks (Cron)
+
+Laravel's task scheduler requires a single cron entry:
+
+```bash
+crontab -e
+```
+
+Add this line:
+
+```cron
+* * * * * cd /var/www/gima && php artisan schedule:run >> /dev/null 2>&1
+```
+
+This runs Laravel's scheduler every minute, which handles all scheduled tasks defined in the application.
+
+## SSL/TLS Configuration
+
+Secure your installation with Let's Encrypt:
+
+```bash
+# Install Certbot
+sudo apt-get install certbot python3-certbot-nginx
+
+# Obtain and install certificate
+sudo certbot --nginx -d your-domain.com
+```
+
+Certbot automatically configures Nginx for HTTPS and sets up auto-renewal.
+
+<Warning>
+  Always use HTTPS in production. API tokens transmitted over HTTP can be intercepted.
+</Warning>
+
+## Database Backup
+
+Set up automated PostgreSQL backups:
+
+```bash backup.sh
+#!/bin/bash
+BACKUP_DIR="/var/backups/gima"
+DATE=$(date +%Y%m%d_%H%M%S)
+
+mkdir -p $BACKUP_DIR
+
+pg_dump -U gima_user gima_bd | gzip > $BACKUP_DIR/gima_$DATE.sql.gz
+
+# Keep only last 7 days of backups
+find $BACKUP_DIR -type f -mtime +7 -delete
+```
+
+Schedule with cron:
+
+```cron
+0 2 * * * /path/to/backup.sh
+```
+
+## Security Checklist
+
+Before going live, verify these security measures:
+
+<Tabs>
+  <Tab title="Environment">
+    - [ ] `APP_DEBUG=false` in `.env`
+    - [ ] `APP_ENV=production` in `.env`
+    - [ ] Strong, unique `APP_KEY` generated
+    - [ ] `.env` file not accessible via web
+    - [ ] Git repository not exposed (`.git` blocked)
+  </Tab>
+  
+  <Tab title="Database">
+    - [ ] Dedicated database user with minimal privileges
+    - [ ] Strong database password
+    - [ ] PostgreSQL not exposed to public internet
+    - [ ] Regular automated backups configured
+    - [ ] Test users deleted or passwords changed
+  </Tab>
+  
+  <Tab title="Web Server">
+    - [ ] HTTPS enabled with valid certificate
+    - [ ] HTTP redirects to HTTPS
+    - [ ] Security headers configured
+    - [ ] Directory listing disabled
+    - [ ] Only `/public` directory accessible
+  </Tab>
+  
+  <Tab title="Application">
+    - [ ] All configuration cached
+    - [ ] File permissions correctly set
+    - [ ] Queue workers running
+    - [ ] Scheduled tasks configured
+    - [ ] Log rotation configured
+  </Tab>
+</Tabs>
+
+## Performance Optimization
+
+### Redis Cache (Recommended)
+
+For better performance, use Redis for cache and sessions:
+
+<Steps>
+  <Step title="Install Redis">
+    ```bash
+    sudo apt-get install redis-server
+    sudo systemctl enable redis-server
+    ```
+  </Step>
+  
+  <Step title="Install PHP Redis Extension">
+    ```bash
+    sudo apt-get install php8.2-redis
+    sudo systemctl restart php8.2-fpm
+    ```
+  </Step>
+  
+  <Step title="Update Environment">
+    ```bash .env
+    CACHE_STORE=redis
+    SESSION_DRIVER=redis
+    QUEUE_CONNECTION=redis
+    
+    REDIS_HOST=127.0.0.1
+    REDIS_PASSWORD=null
+    REDIS_PORT=6379
+    ```
+  </Step>
+  
+  <Step title="Clear and Rebuild Cache">
+    ```bash
+    php artisan cache:clear
+    php artisan config:cache
+    ```
+  </Step>
+</Steps>
+
+### Database Optimization
+
+```sql PostgreSQL
+-- Create indexes for frequently queried columns
+CREATE INDEX idx_activos_estado ON activos(estado);
+CREATE INDEX idx_activos_ubicacion ON activos(ubicacion_id);
+CREATE INDEX idx_mantenimientos_estado ON mantenimientos(estado);
+CREATE INDEX idx_mantenimientos_activo ON mantenimientos(activo_id);
+CREATE INDEX idx_calendario_fecha ON calendario_mantenimientos(fecha_programada);
+
+-- Optimize query planner
+ANALYZE;
+```
+
+## Monitoring and Logging
+
+### Log Files Location
+
+```bash
+/var/www/gima/storage/logs/
+├── laravel.log          # Application logs
+├── worker.log           # Queue worker logs
+└── query.log            # Database queries (if enabled)
+```
+
+### Log Rotation
+
+Configure logrotate:
+
+```bash /etc/logrotate.d/gima
+/var/www/gima/storage/logs/*.log {
+    daily
+    missingok
+    rotate 14
+    compress
+    delaycompress
+    notifempty
+    create 0640 www-data www-data
+    sharedscripts
+}
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="500 Internal Server Error">
+    Check Laravel logs:
+    
+    ```bash
+    tail -f /var/www/gima/storage/logs/laravel.log
+    ```
+    
+    Common causes:
+    - Incorrect file permissions on `storage/` or `bootstrap/cache/`
+    - Database connection failure
+    - Missing or incorrect `APP_KEY`
+  </Accordion>
+  
+  <Accordion title="Database Connection Failed">
+    Verify:
+    
+    ```bash
+    # Test PostgreSQL connection
+    psql -U gima_user -d gima_bd -h 127.0.0.1
+    
+    # Check PostgreSQL is running
+    sudo systemctl status postgresql
+    ```
+    
+    Ensure `.env` credentials match your database setup.
+  </Accordion>
+  
+  <Accordion title="Queue Jobs Not Processing">
+    Check queue worker status:
+    
+    ```bash
+    sudo supervisorctl status gima-worker:*
+    ```
+    
+    View worker logs:
+    
+    ```bash
+    tail -f /var/www/gima/storage/logs/worker.log
+    ```
+    
+    Restart workers:
+    
+    ```bash
+    sudo supervisorctl restart gima-worker:*
+    ```
+  </Accordion>
+  
+  <Accordion title="Permission Denied Errors">
+    Reset permissions:
+    
+    ```bash
+    cd /var/www/gima
+    sudo chown -R www-data:www-data storage bootstrap/cache
+    sudo chmod -R 775 storage bootstrap/cache
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Updating GIMA
+
+To update to a new version:
+
+<Steps>
+  <Step title="Backup">
+    ```bash
+    # Backup database
+    pg_dump -U gima_user gima_bd > backup.sql
+    
+    # Backup application files
+    tar -czf gima_backup.tar.gz /var/www/gima
+    ```
+  </Step>
+  
+  <Step title="Enable Maintenance Mode">
+    ```bash
+    php artisan down
+    ```
+  </Step>
+  
+  <Step title="Pull Updates">
+    ```bash
+    git pull origin main
+    ```
+  </Step>
+  
+  <Step title="Update Dependencies">
+    ```bash
+    composer install --optimize-autoloader --no-dev
+    npm install
+    npm run build
+    ```
+  </Step>
+  
+  <Step title="Run Migrations">
+    ```bash
+    php artisan migrate --force
+    ```
+  </Step>
+  
+  <Step title="Clear and Rebuild Cache">
+    ```bash
+    php artisan cache:clear
+    php artisan config:cache
+    php artisan route:cache
+    php artisan view:cache
+    ```
+  </Step>
+  
+  <Step title="Restart Services">
+    ```bash
+    sudo supervisorctl restart gima-worker:*
+    sudo systemctl reload php8.2-fpm
+    sudo systemctl reload nginx
+    ```
+  </Step>
+  
+  <Step title="Disable Maintenance Mode">
+    ```bash
+    php artisan up
+    ```
+  </Step>
+</Steps>
+
+## Support Resources
+
+<CardGroup cols={2}>
+  <Card title="Laravel Documentation" icon="book" href="https://laravel.com/docs">
+    Official Laravel framework documentation
+  </Card>
+  
+  <Card title="PostgreSQL Documentation" icon="database" href="https://www.postgresql.org/docs/">
+    PostgreSQL database documentation
+  </Card>
+  
+  <Card title="Spatie Permission" icon="shield" href="https://spatie.be/docs/laravel-permission">
+    Role and permission package docs
+  </Card>
+  
+  <Card title="Laravel Sanctum" icon="key" href="https://laravel.com/docs/sanctum">
+    API authentication documentation
+  </Card>
+</CardGroup>
+
+---
+
+Your GIMA installation is now complete and ready for production use!

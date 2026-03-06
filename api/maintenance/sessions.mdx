@@ -1,0 +1,573 @@
+---
+title: 'Maintenance Sessions'
+description: 'Track work sessions and technician activities during maintenance'
+icon: 'clock'
+---
+
+## Introduction
+
+Maintenance sessions (sesiones_mantenimiento) track the actual work performed during maintenance activities. Each session records:
+
+- Which technician performed the work
+- When the work was done
+- How long it took
+- What was accomplished
+- Associated costs
+
+Sessions provide granular tracking of maintenance execution and support accurate cost accounting.
+
+## Session Model
+
+Each session belongs to a parent maintenance record (mantenimiento) and captures:
+
+<ResponseField name="id" type="integer">
+  Unique session identifier
+</ResponseField>
+
+<ResponseField name="mantenimiento_id" type="integer" required>
+  Foreign key to parent maintenance record
+</ResponseField>
+
+<ResponseField name="tecnico_id" type="integer" required>
+  ID of the technician who performed this work
+</ResponseField>
+
+<ResponseField name="fecha" type="datetime">
+  Date and time when work was performed
+</ResponseField>
+
+<ResponseField name="horas_trabajadas" type="float">
+  Number of hours worked in this session
+</ResponseField>
+
+<ResponseField name="descripcion_trabajo" type="string">
+  Description of work completed
+</ResponseField>
+
+<ResponseField name="observaciones" type="string">
+  Additional observations or findings
+</ResponseField>
+
+<ResponseField name="costo_total" type="float">
+  Total cost for this work session
+</ResponseField>
+
+---
+
+## List Sessions
+
+Get all work sessions for a specific maintenance record.
+
+```bash
+GET /api/tecnica/mantenimientos/{mantenimiento_id}/sesiones
+```
+
+### Path Parameters
+
+<ParamField path="mantenimiento_id" type="integer" required>
+  Maintenance record ID
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="tecnico_id" type="integer" optional>
+  Filter sessions by technician
+</ParamField>
+
+<ParamField query="fecha_desde" type="date" optional>
+  Filter sessions from this date
+</ParamField>
+
+<ParamField query="fecha_hasta" type="date" optional>
+  Filter sessions until this date
+</ParamField>
+
+<ParamField query="include" type="string" optional>
+  Include related data: `tecnico`
+</ParamField>
+
+### Response
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "mantenimiento_id": 5,
+      "tecnico_id": 3,
+      "fecha": "2026-03-06T09:00:00Z",
+      "horas_trabajadas": 4.5,
+      "descripcion_trabajo": "Diagnóstico inicial y desmontaje del equipo",
+      "observaciones": "Sistema de ventilación completamente obstruido",
+      "costo_total": 1200.00,
+      "created_at": "2026-03-06T09:00:00Z",
+      "updated_at": "2026-03-06T14:30:00Z",
+      "tecnico": {
+        "id": 3,
+        "name": "Ana Técnico",
+        "email": "ana@gima.example"
+      }
+    },
+    {
+      "id": 2,
+      "mantenimiento_id": 5,
+      "tecnico_id": 3,
+      "fecha": "2026-03-07T10:00:00Z",
+      "horas_trabajadas": 3.0,
+      "descripcion_trabajo": "Limpieza completa y reinstalación",
+      "observaciones": "Sistema funcionando dentro de parámetros normales",
+      "costo_total": 1300.00,
+      "created_at": "2026-03-07T10:00:00Z",
+      "updated_at": "2026-03-07T15:00:00Z"
+    }
+  ],
+  "meta": {
+    "total_sesiones": 2,
+    "total_horas": 7.5,
+    "total_costo": 2500.00
+  }
+}
+```
+
+### Authorization
+
+Requires `tecnico`, `supervisor`, or `admin` role
+
+---
+
+## Get Single Session
+
+Retrieve details of a specific work session.
+
+```bash
+GET /api/tecnica/sesiones/{id}
+```
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  Session ID
+</ParamField>
+
+### Response
+
+```json
+{
+  "data": {
+    "id": 1,
+    "mantenimiento_id": 5,
+    "tecnico_id": 3,
+    "fecha": "2026-03-06T09:00:00Z",
+    "horas_trabajadas": 4.5,
+    "descripcion_trabajo": "Diagnóstico inicial y desmontaje del equipo",
+    "observaciones": "Sistema de ventilación completamente obstruido",
+    "costo_total": 1200.00,
+    "created_at": "2026-03-06T09:00:00Z",
+    "updated_at": "2026-03-06T14:30:00Z",
+    "tecnico": {
+      "id": 3,
+      "name": "Ana Técnico",
+      "email": "ana@gima.example"
+    },
+    "mantenimiento": {
+      "id": 5,
+      "tipo": "correctivo",
+      "estado": "en_proceso",
+      "activo": {
+        "id": 8,
+        "articulo": {
+          "marca": "Dell",
+          "modelo": "PowerEdge R740"
+        }
+      }
+    }
+  }
+}
+```
+
+---
+
+## Create Session
+
+Record a new work session for a maintenance activity.
+
+```bash
+POST /api/tecnica/mantenimientos/{mantenimiento_id}/sesiones
+```
+
+### Path Parameters
+
+<ParamField path="mantenimiento_id" type="integer" required>
+  Maintenance record ID
+</ParamField>
+
+### Request Body
+
+<ParamField body="tecnico_id" type="integer" required>
+  ID of the technician performing the work
+</ParamField>
+
+<ParamField body="fecha" type="datetime" optional>
+  Date and time of work (defaults to current time)
+</ParamField>
+
+<ParamField body="horas_trabajadas" type="float" optional>
+  Number of hours worked
+</ParamField>
+
+<ParamField body="descripcion_trabajo" type="string" optional>
+  Description of work completed
+</ParamField>
+
+<ParamField body="observaciones" type="string" optional>
+  Additional observations or findings
+</ParamField>
+
+<ParamField body="costo_total" type="float" optional>
+  Total cost for this session
+</ParamField>
+
+### Example Request
+
+```bash
+curl -X POST "https://api.gima.example/api/tecnica/mantenimientos/5/sesiones" \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "tecnico_id": 3,
+    "fecha": "2026-03-06T09:00:00Z",
+    "horas_trabajadas": 4.5,
+    "descripcion_trabajo": "Diagnóstico inicial y desmontaje del equipo",
+    "observaciones": "Sistema de ventilación completamente obstruido",
+    "costo_total": 1200.00
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "data": {
+    "id": 1,
+    "mantenimiento_id": 5,
+    "tecnico_id": 3,
+    "fecha": "2026-03-06T09:00:00Z",
+    "horas_trabajadas": 4.5,
+    "descripcion_trabajo": "Diagnóstico inicial y desmontaje del equipo",
+    "observaciones": "Sistema de ventilación completamente obstruido",
+    "costo_total": 1200.00,
+    "created_at": "2026-03-06T09:00:00Z",
+    "updated_at": "2026-03-06T09:00:00Z"
+  },
+  "message": "Session created successfully"
+}
+```
+
+### Authorization
+
+Requires `tecnico`, `supervisor`, or `admin` role
+
+<Info>
+  Technicians can only create sessions assigned to themselves
+</Info>
+
+---
+
+## Update Session
+
+Update an existing work session.
+
+```bash
+PUT /api/tecnica/sesiones/{id}
+PATCH /api/tecnica/sesiones/{id}
+```
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  Session ID to update
+</ParamField>
+
+### Request Body
+
+All fields are optional when updating:
+
+<ParamField body="fecha" type="datetime" optional>
+  Update work date/time
+</ParamField>
+
+<ParamField body="horas_trabajadas" type="float" optional>
+  Update hours worked
+</ParamField>
+
+<ParamField body="descripcion_trabajo" type="string" optional>
+  Update work description
+</ParamField>
+
+<ParamField body="observaciones" type="string" optional>
+  Update observations
+</ParamField>
+
+<ParamField body="costo_total" type="float" optional>
+  Update session cost
+</ParamField>
+
+### Example Request
+
+```bash
+curl -X PATCH "https://api.gima.example/api/tecnica/sesiones/1" \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "horas_trabajadas": 5.0,
+    "observaciones": "Trabajo tomó más tiempo del estimado debido a piezas adicionales"
+  }'
+```
+
+### Authorization
+
+Requires `supervisor` or `admin` role, or `tecnico` role for own sessions
+
+---
+
+## Delete Session
+
+Remove a work session record.
+
+```bash
+DELETE /api/tecnica/sesiones/{id}
+```
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  Session ID to delete
+</ParamField>
+
+### Response
+
+```json
+{
+  "message": "Session deleted successfully"
+}
+```
+
+### Authorization
+
+Requires `supervisor` or `admin` role
+
+<Warning>
+  Deleting a session will recalculate the parent maintenance's total cost
+</Warning>
+
+---
+
+## Get Technician Sessions
+
+Retrieve all sessions for a specific technician.
+
+```bash
+GET /api/tecnica/tecnicos/{tecnico_id}/sesiones
+```
+
+### Path Parameters
+
+<ParamField path="tecnico_id" type="integer" required>
+  Technician user ID
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="fecha_desde" type="date" optional>
+  Filter sessions from this date
+</ParamField>
+
+<ParamField query="fecha_hasta" type="date" optional>
+  Filter sessions until this date
+</ParamField>
+
+<ParamField query="mantenimiento_id" type="integer" optional>
+  Filter by specific maintenance
+</ParamField>
+
+### Response
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "mantenimiento_id": 5,
+      "fecha": "2026-03-06T09:00:00Z",
+      "horas_trabajadas": 4.5,
+      "descripcion_trabajo": "Diagnóstico inicial",
+      "costo_total": 1200.00
+    }
+  ],
+  "meta": {
+    "tecnico_id": 3,
+    "tecnico_name": "Ana Técnico",
+    "total_sesiones": 1,
+    "total_horas": 4.5,
+    "total_costo": 1200.00,
+    "periodo": {
+      "desde": "2026-03-01",
+      "hasta": "2026-03-31"
+    }
+  }
+}
+```
+
+### Authorization
+
+Technicians can view their own sessions. Supervisors and admins can view all sessions.
+
+---
+
+## Session Statistics
+
+Get aggregated statistics for maintenance sessions.
+
+```bash
+GET /api/tecnica/sesiones/estadisticas
+```
+
+### Query Parameters
+
+<ParamField query="fecha_desde" type="date" optional>
+  Start date for statistics
+</ParamField>
+
+<ParamField query="fecha_hasta" type="date" optional>
+  End date for statistics
+</ParamField>
+
+<ParamField query="tecnico_id" type="integer" optional>
+  Filter by technician
+</ParamField>
+
+<ParamField query="mantenimiento_tipo" type="string" optional>
+  Filter by maintenance type: `preventivo`, `correctivo`, `predictivo`
+</ParamField>
+
+### Response
+
+```json
+{
+  "data": {
+    "total_sesiones": 150,
+    "total_horas": 687.5,
+    "total_costo": 185000.00,
+    "promedio_horas_por_sesion": 4.58,
+    "promedio_costo_por_sesion": 1233.33,
+    "por_tecnico": [
+      {
+        "tecnico_id": 3,
+        "tecnico_name": "Ana Técnico",
+        "sesiones": 45,
+        "horas": 210.5,
+        "costo": 58000.00
+      }
+    ],
+    "por_tipo_mantenimiento": {
+      "preventivo": {
+        "sesiones": 80,
+        "horas": 350.0,
+        "costo": 95000.00
+      },
+      "correctivo": {
+        "sesiones": 60,
+        "horas": 300.0,
+        "costo": 82000.00
+      },
+      "predictivo": {
+        "sesiones": 10,
+        "horas": 37.5,
+        "costo": 8000.00
+      }
+    }
+  }
+}
+```
+
+### Authorization
+
+Requires `supervisor`, `reporter`, or `admin` role
+
+---
+
+## Best Practices
+
+### Recording Sessions
+
+<Steps>
+  <Step title="Start Work">
+    Create a session when beginning work on a maintenance task
+  </Step>
+  <Step title="Document Progress">
+    Update descripcion_trabajo with detailed work performed
+  </Step>
+  <Step title="Record Observations">
+    Add observaciones for important findings or issues discovered
+  </Step>
+  <Step title="Track Time">
+    Accurately record horas_trabajadas for proper cost accounting
+  </Step>
+  <Step title="Calculate Costs">
+    Include all labor and material costs in costo_total
+  </Step>
+</Steps>
+
+### Cost Calculation
+
+```javascript
+// Example cost calculation
+const hourlyRate = 250.00; // Cost per hour
+const horasTrabajadas = 4.5;
+const materialCost = 75.00;
+
+const costoTotal = (hourlyRate * horasTrabajadas) + materialCost;
+// costoTotal = 1200.00
+```
+
+### Session Timing
+
+<Tip>
+  Create sessions in real-time or shortly after work completion for accuracy
+</Tip>
+
+<Warning>
+  Sessions cannot be created for maintenance with estado="completado" or "cancelado"
+</Warning>
+
+---
+
+## Common Error Responses
+
+### Validation Error (422)
+
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "tecnico_id": ["The tecnico id field is required."],
+    "horas_trabajadas": ["The horas trabajadas must be greater than 0."]
+  }
+}
+```
+
+### Maintenance Not Found (404)
+
+```json
+{
+  "message": "Maintenance record not found"
+}
+```
+
+### Unauthorized (403)
+
+```json
+{
+  "message": "You are not authorized to create sessions for this maintenance"
+}
+```
