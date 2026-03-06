@@ -1,0 +1,123 @@
+{
+  "projectType": "saas",
+  "projectName": "GIMA",
+  "projectDescription": "Gestión Inteligente para el Mantenimiento de Activos - Sistema académico para gestionar mantenimiento de activos con roles, calendarios y reportes",
+  "theme": "linden",
+  "primaryColor": "#040404",
+  "lightColor": "#ef370f",
+  "darkColor": "#f79d72",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/architecture",
+              "concepts/roles-permissions",
+              "concepts/asset-management",
+              "concepts/maintenance-types"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/authentication",
+              "guides/managing-assets",
+              "guides/scheduling-maintenance",
+              "guides/reporting-failures",
+              "guides/tracking-work"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": [
+              "api/auth/login",
+              "api/auth/register",
+              "api/auth/profile"
+            ]
+          },
+          {
+            "group": "Assets",
+            "pages": [
+              "api/assets/overview",
+              "api/assets/crud"
+            ]
+          },
+          {
+            "group": "Maintenance",
+            "pages": [
+              "api/maintenance/overview",
+              "api/maintenance/sessions"
+            ]
+          },
+          {
+            "group": "Reports",
+            "pages": [
+              "api/reports/overview",
+              "api/reports/create"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Database",
+        "groups": [
+          {
+            "group": "Models",
+            "pages": [
+              "database/models/activo",
+              "database/models/mantenimiento",
+              "database/models/reporte",
+              "database/models/user"
+            ]
+          },
+          {
+            "group": "Enums",
+            "pages": [
+              "database/enums/overview"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Role-based access control (Admin, Supervisor, Técnico, Reporter)",
+    "Asset lifecycle management with status tracking",
+    "Maintenance scheduling (preventive, corrective, predictive)",
+    "Failure reporting and work order assignment",
+    "Inventory and spare parts tracking",
+    "Session-based maintenance logging",
+    "Multi-level audit system",
+    "REST API with Laravel Sanctum authentication"
+  ],
+  "publicApiSurface": [
+    "POST /api/autenticacion/iniciar-sesion",
+    "POST /api/autenticacion/registrar",
+    "GET /api/autenticacion/perfil",
+    "GET /api/admin/dashboard",
+    "GET /api/tecnica/ordenes-trabajo",
+    "GET /api/supervision/auditoria",
+    "GET /api/reportes/mensuales",
+    "Activo model (articulo_id, ubicacion_id, estado, valor)",
+    "Mantenimiento model (tipo, estado, fecha_apertura, fecha_cierre, costo_total)",
+    "User model with Spatie permissions",
+    "EstadoActivo enum (operativo, mantenimiento, fuera_servicio, baja)",
+    "TipoMantenimiento enum (correctivo, predictivo, preventivo)"
+  ]
+}
