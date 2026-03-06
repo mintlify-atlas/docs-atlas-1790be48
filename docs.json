@@ -69,22 +69,18 @@
             ]
           },
           {
-            "group": "Assets",
+            "group": "Dashboards",
+            "pages": [
+              "api/dashboards"
+            ]
+          },
+          {
+            "group": "Data Models",
             "pages": [
               "api/assets/overview",
-              "api/assets/crud"
-            ]
-          },
-          {
-            "group": "Maintenance",
-            "pages": [
+              "api/assets/crud",
               "api/maintenance/overview",
-              "api/maintenance/sessions"
-            ]
-          },
-          {
-            "group": "Reports",
-            "pages": [
+              "api/maintenance/sessions",
               "api/reports/overview",
               "api/reports/create"
             ]

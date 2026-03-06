@@ -1,0 +1,273 @@
+---
+title: 'Role-Based Dashboards'
+description: 'Access role-specific dashboard endpoints'
+icon: 'gauge'
+---
+
+## Introduction
+
+GIMA provides role-based dashboard endpoints that return contextual information based on the authenticated user's role. These endpoints require authentication and appropriate role permissions.
+
+## Admin Dashboard
+
+Access administrative dashboard with full system control.
+
+```bash GET /api/admin/dashboard
+curl -X GET http://localhost:8000/api/admin/dashboard \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Accept: application/json"
+```
+
+### Authorization
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from login
+</ParamField>
+
+### Role Requirements
+
+- **Required roles**: `admin`
+
+### Response
+
+<ResponseField name="mensaje" type="string">
+  Welcome message for admin users
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "mensaje": "Hola Admin, tienes control total."
+}
+```
+
+### Status Codes
+
+- `200` - Success
+- `401` - Unauthorized (missing or invalid token)
+- `403` - Forbidden (user does not have admin role)
+
+---
+
+## Technical Work Orders
+
+View work orders and maintenance tasks for technical staff.
+
+```bash GET /api/tecnica/ordenes-trabajo
+curl -X GET http://localhost:8000/api/tecnica/ordenes-trabajo \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Accept: application/json"
+```
+
+### Authorization
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from login
+</ParamField>
+
+### Role Requirements
+
+- **Required roles**: `tecnico`, `supervisor`, or `admin`
+
+### Response
+
+<ResponseField name="mensaje" type="string">
+  Work orders listing message
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "mensaje": "Listado de órdenes de trabajo (Visible para Técnico y Supervisor)"
+}
+```
+
+### Status Codes
+
+- `200` - Success
+- `401` - Unauthorized (missing or invalid token)
+- `403` - Forbidden (user does not have tecnico, supervisor, or admin role)
+
+---
+
+## Supervision Audit
+
+Access quality audit information for supervisors.
+
+```bash GET /api/supervision/auditoria
+curl -X GET http://localhost:8000/api/supervision/auditoria \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Accept: application/json"
+```
+
+### Authorization
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from login
+</ParamField>
+
+### Role Requirements
+
+- **Required roles**: `supervisor` or `admin`
+
+### Response
+
+<ResponseField name="mensaje" type="string">
+  Audit access confirmation message
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "mensaje": "Auditoría de calidad (Solo Supervisor)"
+}
+```
+
+### Status Codes
+
+- `200` - Success
+- `401` - Unauthorized (missing or invalid token)
+- `403` - Forbidden (user does not have supervisor or admin role)
+
+---
+
+## Monthly Reports
+
+Access monthly reports and analytics.
+
+```bash GET /api/reportes/mensuales
+curl -X GET http://localhost:8000/api/reportes/mensuales \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Accept: application/json"
+```
+
+### Authorization
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from login
+</ParamField>
+
+### Role Requirements
+
+- **Required roles**: `reporter` or `admin`
+
+### Response
+
+<ResponseField name="mensaje" type="string">
+  Reports access confirmation message
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "mensaje": "Descarga de excel/pdf (Solo Reporter)"
+}
+```
+
+### Status Codes
+
+- `200` - Success
+- `401` - Unauthorized (missing or invalid token)
+- `403` - Forbidden (user does not have reporter or admin role)
+
+---
+
+## Testing Dashboard Access
+
+You can test dashboard endpoints with different user roles using the test credentials:
+
+<CodeGroup>
+
+```bash Admin
+# Login as admin
+TOKEN=$(curl -X POST http://localhost:8000/api/autenticacion/iniciar-sesion \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@test.com","password":"12345678"}' \
+  | jq -r '.data.token')
+
+# Access admin dashboard
+curl -X GET http://localhost:8000/api/admin/dashboard \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```bash Supervisor
+# Login as supervisor
+TOKEN=$(curl -X POST http://localhost:8000/api/autenticacion/iniciar-sesion \
+  -H "Content-Type: application/json" \
+  -d '{"email":"supervisor@test.com","password":"12345678"}' \
+  | jq -r '.data.token')
+
+# Access supervision audit
+curl -X GET http://localhost:8000/api/supervision/auditoria \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```bash Técnico
+# Login as técnico
+TOKEN=$(curl -X POST http://localhost:8000/api/autenticacion/iniciar-sesion \
+  -H "Content-Type: application/json" \
+  -d '{"email":"tecnico@test.com","password":"12345678"}' \
+  | jq -r '.data.token')
+
+# Access work orders
+curl -X GET http://localhost:8000/api/tecnica/ordenes-trabajo \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```bash Reporter
+# Login as reporter
+TOKEN=$(curl -X POST http://localhost:8000/api/autenticacion/iniciar-sesion \
+  -H "Content-Type: application/json" \
+  -d '{"email":"reporter@test.com","password":"12345678"}' \
+  | jq -r '.data.token')
+
+# Access monthly reports
+curl -X GET http://localhost:8000/api/reportes/mensuales \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+</CodeGroup>
+
+## Error Handling
+
+All dashboard endpoints return standard error responses for authentication and authorization failures:
+
+### 401 Unauthorized
+
+Returned when no authentication token is provided or the token is invalid:
+
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+### 403 Forbidden
+
+Returned when the user does not have the required role:
+
+```json
+{
+  "message": "This action is unauthorized."
+}
+```
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/api/auth/login">
+    Learn how to obtain authentication tokens
+  </Card>
+  
+  <Card title="Roles & Permissions" icon="users-gear" href="/concepts/roles-permissions">
+    Understand the role system and permissions
+  </Card>
+  
+  <Card title="User Profile" icon="user" href="/api/auth/profile">
+    Get authenticated user information
+  </Card>
+  
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get started with GIMA API
+  </Card>
+</CardGroup>

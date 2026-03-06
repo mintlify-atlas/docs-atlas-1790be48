@@ -1,440 +1,205 @@
 ---
-title: 'Asset CRUD Operations'
-description: 'Create, read, update, and delete asset records'
+title: 'Asset Data Model'
+description: 'Working with asset records in GIMA'
 icon: 'database'
 ---
 
-## List Assets
-
-<Note>
-  This endpoint is expected to be implemented at `/api/activos`
-</Note>
-
-Retrieve a list of all assets in the system.
-
-```bash
-GET /api/activos
-```
-
-### Query Parameters
-
-<ParamField query="estado" type="string" optional>
-  Filter assets by status: `operativo`, `mantenimiento`, `fuera_servicio`, `baja`
-</ParamField>
-
-<ParamField query="ubicacion_id" type="integer" optional>
-  Filter assets by location ID
-</ParamField>
-
-<ParamField query="articulo_tipo" type="string" optional>
-  Filter by article type: `equipo` or `mobiliario`
-</ParamField>
-
-<ParamField query="include" type="string" optional>
-  Include related data: `articulo`, `ubicacion`, `mantenimientos`, `reportes`
-</ParamField>
-
-### Response
-
-<ResponseField name="data" type="array">
-  Array of asset objects
-  
-  <ResponseField name="id" type="integer">
-    Unique asset identifier
-  </ResponseField>
-  
-  <ResponseField name="articulo_id" type="integer" required>
-    Foreign key to articulos table
-  </ResponseField>
-  
-  <ResponseField name="ubicacion_id" type="integer" required>
-    Foreign key to ubicaciones table
-  </ResponseField>
-  
-  <ResponseField name="estado" type="string" required>
-    Asset status: `operativo`, `mantenimiento`, `fuera_servicio`, `baja`
-  </ResponseField>
-  
-  <ResponseField name="valor" type="float">
-    Asset monetary value
-  </ResponseField>
-  
-  <ResponseField name="created_at" type="datetime">
-    Creation timestamp
-  </ResponseField>
-  
-  <ResponseField name="updated_at" type="datetime">
-    Last update timestamp
-  </ResponseField>
-</ResponseField>
-
-### Example Request
-
-```bash
-curl -X GET "https://api.gima.example/api/activos?estado=operativo&include=articulo,ubicacion" \
-  -H "Authorization: Bearer {token}" \
-  -H "Accept: application/json"
-```
-
-### Example Response
-
-```json
-{
-  "data": [
-    {
-      "id": 1,
-      "articulo_id": 5,
-      "ubicacion_id": 3,
-      "estado": "operativo",
-      "valor": 15000.00,
-      "created_at": "2026-01-15T10:30:00.000000Z",
-      "updated_at": "2026-01-15T10:30:00.000000Z",
-      "articulo": {
-        "id": 5,
-        "tipo": "equipo",
-        "marca": "Dell",
-        "modelo": "Latitude 5420",
-        "descripcion": "Laptop para desarrollo"
-      },
-      "ubicacion": {
-        "id": 3,
-        "edificio": "Edificio A",
-        "piso": "3",
-        "salon": "301"
-      }
-    }
-  ]
-}
-```
-
----
-
-## Get Single Asset
-
-Retrieve detailed information about a specific asset.
-
-```bash
-GET /api/activos/{id}
-```
-
-### Path Parameters
-
-<ParamField path="id" type="integer" required>
-  Asset ID
-</ParamField>
-
-### Query Parameters
-
-<ParamField query="include" type="string" optional>
-  Include related data: `articulo`, `ubicacion`, `mantenimientos`, `reportes`, `calendarioMantenimientos`
-</ParamField>
-
-### Response
-
-<ResponseField name="data" type="object">
-  Asset object with all details
-  
-  <ResponseField name="id" type="integer">
-    Unique asset identifier
-  </ResponseField>
-  
-  <ResponseField name="articulo_id" type="integer">
-    Foreign key to articulos table
-  </ResponseField>
-  
-  <ResponseField name="ubicacion_id" type="integer">
-    Foreign key to ubicaciones table
-  </ResponseField>
-  
-  <ResponseField name="estado" type="string">
-    Current asset status
-  </ResponseField>
-  
-  <ResponseField name="valor" type="float">
-    Asset monetary value
-  </ResponseField>
-  
-  <ResponseField name="articulo" type="object">
-    Related article information
-  </ResponseField>
-  
-  <ResponseField name="ubicacion" type="object">
-    Current location details
-  </ResponseField>
-  
-  <ResponseField name="mantenimientos" type="array">
-    Related maintenance records
-  </ResponseField>
-  
-  <ResponseField name="reportes" type="array">
-    Related failure reports
-  </ResponseField>
-</ResponseField>
-
-### Example Request
-
-```bash
-curl -X GET "https://api.gima.example/api/activos/1?include=articulo,ubicacion,mantenimientos" \
-  -H "Authorization: Bearer {token}" \
-  -H "Accept: application/json"
-```
-
----
-
-## Create Asset
-
-Register a new asset in the system.
-
-```bash
-POST /api/activos
-```
-
-### Request Body
-
-<ParamField body="articulo_id" type="integer" required>
-  ID of the article this asset is based on
-</ParamField>
-
-<ParamField body="ubicacion_id" type="integer" required>
-  ID of the location where the asset is placed
-</ParamField>
-
-<ParamField body="estado" type="string" default="operativo">
-  Initial asset status: `operativo`, `mantenimiento`, `fuera_servicio`, `baja`
-</ParamField>
-
-<ParamField body="valor" type="float" optional>
-  Monetary value of the asset
-</ParamField>
-
-### Response
-
-<ResponseField name="data" type="object">
-  Newly created asset object
-</ResponseField>
-
-### Example Request
-
-```bash
-curl -X POST "https://api.gima.example/api/activos" \
-  -H "Authorization: Bearer {token}" \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json" \
-  -d '{
-    "articulo_id": 5,
-    "ubicacion_id": 3,
-    "estado": "operativo",
-    "valor": 15000.00
-  }'
-```
-
-### Example Response
-
-```json
-{
-  "data": {
-    "id": 1,
-    "articulo_id": 5,
-    "ubicacion_id": 3,
-    "estado": "operativo",
-    "valor": 15000.00,
-    "created_at": "2026-03-06T14:30:00.000000Z",
-    "updated_at": "2026-03-06T14:30:00.000000Z"
-  },
-  "message": "Asset created successfully"
-}
-```
-
-### Authorization
-
 <Warning>
-  Requires `admin` or `supervisor` role
+**API Endpoints Not Yet Implemented**: The current version of GIMA does not expose RESTful CRUD endpoints for assets. This page documents the underlying data model for reference. Asset management is performed through the Eloquent ORM in the application layer.
 </Warning>
 
----
+## Asset Model Structure
 
-## Update Asset
+The `Activo` model represents physical assets in the system with the following fields:
 
-Update an existing asset's information.
+### Fields
 
-```bash
-PUT /api/activos/{id}
-PATCH /api/activos/{id}
-```
-
-### Path Parameters
-
-<ParamField path="id" type="integer" required>
-  Asset ID to update
+<ParamField path="id" type="integer">
+  Unique asset identifier (auto-generated)
 </ParamField>
 
-### Request Body
-
-<ParamField body="articulo_id" type="integer" optional>
-  Update the article reference
+<ParamField path="articulo_id" type="integer" required>
+  Foreign key to `articulos` table - defines what type of item this asset is
 </ParamField>
 
-<ParamField body="ubicacion_id" type="integer" optional>
-  Move asset to a new location
+<ParamField path="ubicacion_id" type="integer" required>
+  Foreign key to `ubicaciones` table - physical location of the asset
 </ParamField>
 
-<ParamField body="estado" type="string" optional>
-  Change asset status: `operativo`, `mantenimiento`, `fuera_servicio`, `baja`
+<ParamField path="estado" type="EstadoActivo" required>
+  Asset operational status enum: `operativo`, `mantenimiento`, `fuera_servicio`, `baja`
 </ParamField>
 
-<ParamField body="valor" type="float" optional>
-  Update asset value
+<ParamField path="valor" type="float" optional>
+  Monetary value of the asset for financial tracking
 </ParamField>
 
-### Response
+<ParamField path="created_at" type="timestamp">
+  Record creation timestamp
+</ParamField>
 
-<ResponseField name="data" type="object">
-  Updated asset object
-</ResponseField>
+<ParamField path="updated_at" type="timestamp">
+  Record last update timestamp
+</ParamField>
 
-### Example Request
+## Model Relationships
 
-```bash
-curl -X PUT "https://api.gima.example/api/activos/1" \
-  -H "Authorization: Bearer {token}" \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json" \
-  -d '{
-    "estado": "mantenimiento",
-    "ubicacion_id": 5
-  }'
-```
+The Activo model has the following relationships defined:
 
-### Example Response
-
-```json
+```php App/Models/Activo.php
+// Belongs to an article definition
+public function articulo(): BelongsTo
 {
-  "data": {
-    "id": 1,
-    "articulo_id": 5,
-    "ubicacion_id": 5,
-    "estado": "mantenimiento",
-    "valor": 15000.00,
-    "created_at": "2026-03-06T14:30:00.000000Z",
-    "updated_at": "2026-03-06T15:45:00.000000Z"
-  },
-  "message": "Asset updated successfully"
+    return $this->belongsTo(Articulos::class, 'articulo_id');
+}
+
+// Belongs to a location
+public function ubicacion(): BelongsTo
+{
+    return $this->belongsTo(Ubicacion::class, 'ubicacion_id');
+}
+
+// Has many maintenance calendar entries
+public function calendarioMantenimientos(): HasMany
+{
+    return $this->hasMany(CalendarioMantenimiento::class, 'activo_id');
+}
+
+// Has many maintenance records
+public function mantenimientos(): HasMany
+{
+    return $this->hasMany(Mantenimiento::class, 'activo_id');
+}
+
+// Has many failure reports
+public function reportes(): HasMany
+{
+    return $this->hasMany(Reporte::class, 'activo_id');
 }
 ```
 
-### Authorization
+## Usage Examples
 
-<Warning>
-  Requires `admin` or `supervisor` role
-</Warning>
+### Querying Assets
 
----
+```php
+use App\Models\Activo;
+use App\Enums\EstadoActivo;
 
-## Delete Asset
+// Get all operational assets
+$operationalAssets = Activo::where('estado', EstadoActivo::OPERATIVO)->get();
 
-Remove an asset from the system.
+// Get assets with their article info
+$assetsWithArticles = Activo::with('articulo')->get();
 
-```bash
-DELETE /api/activos/{id}
+// Find asset by ID with all relationships
+$asset = Activo::with([
+    'articulo',
+    'ubicacion',
+    'mantenimientos',
+    'reportes',
+    'calendarioMantenimientos'
+])->findOrFail($id);
+
+// Filter by location
+$buildingAssets = Activo::whereHas('ubicacion', function($query) {
+    $query->where('edificio', 'Edificio A');
+})->get();
 ```
 
-### Path Parameters
+### Creating Assets
 
-<ParamField path="id" type="integer" required>
-  Asset ID to delete
-</ParamField>
+```php
+use App\Models\Activo;
+use App\Enums\EstadoActivo;
 
-### Response
-
-```json
-{
-  "message": "Asset deleted successfully"
-}
+// Create a new asset
+$activo = Activo::create([
+    'articulo_id' => 5,
+    'ubicacion_id' => 3,
+    'estado' => EstadoActivo::OPERATIVO,
+    'valor' => 15000.00
+]);
 ```
 
-### Authorization
+### Updating Assets
 
-<Warning>
-  Requires `admin` role only
-</Warning>
+```php
+// Update asset status
+$activo = Activo::findOrFail($id);
+$activo->estado = EstadoActivo::MANTENIMIENTO;
+$activo->save();
 
-<Note>
-  Consider setting asset status to `baja` instead of deleting to preserve historical records
-</Note>
-
----
-
-## Update Asset Status
-
-Change the operational status of an asset.
-
-```bash
-PATCH /api/activos/{id}/estado
+// Move asset to new location
+$activo->update([
+    'ubicacion_id' => $newLocationId
+]);
 ```
 
-### Path Parameters
+### Accessing Relationships
 
-<ParamField path="id" type="integer" required>
-  Asset ID
-</ParamField>
+```php
+// Get asset with maintenance history
+$activo = Activo::findOrFail($id);
 
-### Request Body
+// Access related article
+$marca = $activo->articulo->marca;
+$modelo = $activo->articulo->modelo;
 
-<ParamField body="estado" type="string" required>
-  New status: `operativo`, `mantenimiento`, `fuera_servicio`, `baja`
-</ParamField>
+// Get all maintenance records
+$historial = $activo->mantenimientos;
 
-### Example Request
-
-```bash
-curl -X PATCH "https://api.gima.example/api/activos/1/estado" \
-  -H "Authorization: Bearer {token}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "estado": "operativo"
-  }'
+// Count pending reports
+$reportesAbiertos = $activo->reportes()
+    ->where('estado', EstadoReporte::ABIERTO)
+    ->count();
 ```
 
-### Authorization
+## State Transitions
 
-Requires `admin`, `supervisor`, or `tecnico` role
+Assets follow a lifecycle with state transitions:
 
----
-
-## Common Error Responses
-
-### Validation Error (422)
-
-```json
-{
-  "message": "The given data was invalid.",
-  "errors": {
-    "articulo_id": ["The articulo id field is required."],
-    "ubicacion_id": ["The ubicacion id field is required."]
-  }
-}
+```mermaid
+graph LR
+    A[operativo] --> B[mantenimiento]
+    B --> A
+    A --> C[fuera_servicio]
+    C --> A
+    C --> B
+    A --> D[baja]
+    B --> D[baja]
+    C --> D[baja]
 ```
 
-### Not Found (404)
+See the [Asset Management](/concepts/asset-management) guide for detailed lifecycle information.
 
-```json
-{
-  "message": "Asset not found"
-}
-```
+## Future API Endpoints
 
-### Unauthorized (401)
+Future versions of GIMA will expose RESTful endpoints for asset operations:
 
-```json
-{
-  "message": "Unauthenticated."
-}
-```
+- `GET /api/activos` - List assets
+- `GET /api/activos/{id}` - Get single asset
+- `POST /api/activos` - Create asset
+- `PUT /api/activos/{id}` - Update asset
+- `DELETE /api/activos/{id}` - Delete asset
+- `PATCH /api/activos/{id}/estado` - Update asset status
 
-### Forbidden (403)
+## Related Documentation
 
-```json
-{
-  "message": "This action is unauthorized."
-}
-```
+<CardGroup cols={2}>
+  <Card title="Database Model" icon="database" href="/database/models/activo">
+    Complete Activo model documentation
+  </Card>
+  
+  <Card title="Asset Management Concept" icon="box" href="/concepts/asset-management">
+    Asset lifecycle and management strategies
+  </Card>
+  
+  <Card title="Maintenance API" icon="wrench" href="/api/maintenance/overview">
+    Maintenance operations documentation
+  </Card>
+  
+  <Card title="Reports API" icon="file-exclamation" href="/api/reports/overview">
+    Failure reporting documentation
+  </Card>
+</CardGroup>
